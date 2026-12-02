@@ -1,0 +1,55 @@
+{
+  "what": "The real QoreX 0.4.6 extension (Chrome Web Store build, driven by Playwright on the host, a new test wallet) signs an Imbang mandate on https://imbang.sasateguh.com with window.qorex.native.signArbitrary; the server checks it three ways and sends no transaction",
+  "at": "2026-12-02T15:51:35.862Z",
+  "qorex": {
+    "version": "0.4.6",
+    "extensionId": "cflpnggbnnifibblifgbeobogdpfjpcg",
+    "capabilities": [
+      "listAccounts",
+      "connectProofPicksAccount",
+      "executeRequest",
+      "signAndBroadcast",
+      "signDirectAddsPqcLayer",
+      "signArbitrary"
+    ]
+  },
+  "signer": "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr",
+  "terms": {
+    "manager": "0x7bA0752Bf67FC0C986Ae2F05DE5E0C6b3b684571",
+    "agent": "0x819Ebb9F7c1b21E2ac3A27E3AB63E5C89dD9714e",
+    "payee": "0xBD04823f4573dC74611Bbe66ebbBD70d4DdF1038",
+    "maxWh": "500",
+    "maxFusd": "250000",
+    "until": "1796233874",
+    "id": "1796226674694",
+    "building": "Wisma Contoh, Shah Alam"
+  },
+  "signature": {
+    "signatureType": "ml-dsa-87-hybrid",
+    "classicalKeyType": "secp256k1",
+    "mlDsa87SignatureBytes": 4627,
+    "mlDsa87SignatureBase64": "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"
+  },
+  "result": {
+    "signer": "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr",
+    "offChain": {
+      "ok": true,
+      "detail": "ML-DSA-87 + secp256k1 verified against the registered key (possession proven: true)"
+    },
+    "precompile": {
+      "ok": true,
+      "detail": "pqcVerify (0x\u20260a01) returned true for the vault's own mandate bytes"
+    },
+    "vault": {
+      "ok": true,
+      "stoppedAt": "ERC20InsufficientAllowance",
+      "detail": "the vault accepted the signature and stopped at the escrow step (ERC20InsufficientAllowance): this QoreX account has not given the vault an fUSD allowance"
+    },
+    "textMatchesVault": true
+  },
+  "screens": [
+    "docs/images/qorex-2-connect.png",
+    "docs/images/qorex-3-sign.png",
+    "docs/images/qorex-4-result.png"
+  ]
+}

@@ -83,7 +83,7 @@
    "tajuk": "Checked",
    "angka": [
     {
-     "nilai": "49 of 49",
+     "nilai": "50 of 50",
      "label": "pnpm verify checks, no keys"
     },
     {
@@ -91,7 +91,7 @@
      "label": "Foundry tests (fuzz, invariants)"
     },
     {
-     "nilai": "12",
+     "nilai": "16",
      "label": "browser tests, Chromium + WebKit"
     }
    ],
@@ -106,7 +106,7 @@
    "poin": [
     "A stolen agent key can only call pay on an open mandate: its producer, its escrow, its deadline.",
     "Version 1 let the key send up to 1 fUSD per transaction to any address. Measured, then closed in version 2.",
-    "The demo holds the manager's key so visitors need no wallet; recorded model answers; sample bill. Testnet only."
+    "The demo holds the manager's key; the manager can also sign in the real QoreX (tested with 0.4.6). Recorded model answers; sample bill. Testnet only."
    ],
    "kaki": [
     "AI_USAGE.md says how AI coding agents built it."

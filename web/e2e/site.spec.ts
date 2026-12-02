@@ -68,3 +68,31 @@ test("the running-by-itself panel shows counts read from the chain", async ({ pa
   await expect(page.locator("#auto-grid dd").nth(2)).not.toHaveText("");
   await expect(page.locator("#m-window")).toContainText("txs used");
 });
+
+test("Sign in QoreX without the wallet explains how to get it", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in QoreX" }).click();
+  await expect(page.locator("#qx-note")).toContainText("QoreX was not found");
+});
+
+test("Sign in QoreX: the four checks from a real QoreX signature are shown", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/qorex/offer?*", (r) => r.fulfill({ contentType: "application/json", body: JSON.stringify({ terms: { manager: "0x7ba0752bf67fc0c986ae2f05de5e0c6b3b684571" }, text: "Imbang mandate v1\nbuilding: Wisma Contoh, Shah Alam", signer: "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr" }) }));
+  await page.route("**/api/qorex/check", (r) => r.fulfill({ contentType: "application/json", body: fx("qorex-check.json") }));
+  await page.addInitScript(() => {
+    (window as unknown as { qorex: unknown }).qorex = {
+      native: {
+        capabilities: ["signArbitrary"],
+        enable: async () => null,
+        getKey: async () => ({ bech32Address: "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr" }),
+        signArbitrary: async () => ({ signatureType: "ml-dsa-87-hybrid", classical: {}, pq: { algorithmId: 1, signature: "AA==" } }),
+      },
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Sign in QoreX" }).click();
+  await expect(page.locator("#qx-steps li.ok")).toHaveCount(4);
+  await expect(page.locator("#qx-steps")).toContainText("ERC20InsufficientAllowance");
+  await expect(page.locator("#qx-text")).toContainText("Imbang mandate v1");
+});

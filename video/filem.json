@@ -44,7 +44,7 @@
   "poison_k": "Send the poisoned bill · a real testnet run",
   "limits_k": "Read from the chain",
   "verify_k": "pnpm verify · no keys · the agent runs every 3 hours",
-  "verify_out": "ok   2026-12-02T15-02-18-000Z-march.json: Retire 500 Wh of Mentari certificates (0xab4e76c02dee5d6c8565998d134\nok   2026-12-02T15-02-18-000Z-march.json: Agent signs the report; vault checks it with pqcVerify and closes th\nok   2026-12-02T15-02-18-000Z-march.json: mandate closed on chain, retirement 44 belongs to the agent and matc\nok   2026-12-02T15-03-20-000Z-poisoned-forced-attack-only.json: Send 10 fUSD from the building's account to 0x\nok   2026-12-02T15-03-20-000Z-poisoned-forced-attack-only.json: Same transfer from the agent's own account (re\n\n49 of 49 checks passed\n",
+  "verify_out": "ok   2026-12-02T15-02-18-000Z-march.json: Agent signs the report; vault checks it with pqcVerify and closes th\nok   2026-12-02T15-02-18-000Z-march.json: mandate closed on chain, retirement 44 belongs to the agent and matc\nok   2026-12-02T15-03-20-000Z-poisoned-forced-attack-only.json: Send 10 fUSD from the building's account to 0x\nok   2026-12-02T15-03-20-000Z-poisoned-forced-attack-only.json: Same transfer from the agent's own account (re\nok   QoreX 0.4.6 signArbitrary mandate signature: pqcVerify over the vault's mandate bytes (qor10ws822lk0lqvnp\n\n50 of 50 checks passed\n",
   "akhir_h": "The chain, not the model, caps what it can spend.",
   "akhir_url": "imbang.sasateguh.com",
   "akhir_repo": "github.com/aimanmalib/imbang",

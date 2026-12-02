@@ -1,0 +1,17 @@
+{
+ "signer": "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr",
+ "offChain": {
+  "ok": true,
+  "detail": "ML-DSA-87 + secp256k1 verified against the registered key (possession proven: true)"
+ },
+ "precompile": {
+  "ok": true,
+  "detail": "pqcVerify (0x\u20260a01) returned true for the vault's own mandate bytes"
+ },
+ "vault": {
+  "ok": true,
+  "stoppedAt": "ERC20InsufficientAllowance",
+  "detail": "the vault accepted the signature and stopped at the escrow step (ERC20InsufficientAllowance): this QoreX account has not given the vault an fUSD allowance"
+ },
+ "textMatchesVault": true
+}

@@ -39,11 +39,11 @@
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n49 of 49\npnpm verify checks, no keys\n44\nFoundry tests (fuzz, invariants)\n12\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n50 of 50\npnpm verify checks, no keys\n44\nFoundry tests (fuzz, invariants)\n16\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nClarity\nLimits, stated plainly\nA stolen agent key can only call pay on an open mandate: its producer, its escrow, its deadline.\nVersion 1 let the key send up to 1 fUSD per transaction to any address. Measured, then closed in version 2.\nThe demo holds the manager's key so visitors need no wallet; recorded model answers; sample bill. Testnet only.\n\nAI_USAGE.md says how AI coding agents built it.",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nClarity\nLimits, stated plainly\nA stolen agent key can only call pay on an open mandate: its producer, its escrow, its deadline.\nVersion 1 let the key send up to 1 fUSD per transaction to any address. Measured, then closed in version 2.\nThe demo holds the manager's key; the manager can also sign in the real QoreX (tested with 0.4.6). Recorded model answers; sample bill. Testnet only.\n\nAI_USAGE.md says how AI coding agents built it.",
   "links": []
  }
 ]

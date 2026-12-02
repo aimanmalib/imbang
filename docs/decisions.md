@@ -70,3 +70,11 @@ signature and bounded by the allowance), pays from escrow, and returns the rest 
 deadline. The rule now lists only `uqor` (1 base unit) and `allowed_evm_calls` = v2's `pay`. v1 stays on chain with its
 recorded runs; `pnpm verify` checks both. The site's daily cap (D9) no longer has to match a chain fUSD cap; it stays as
 a ration of testnet QOR. Undo: `pnpm setup` with the previous `spendingRule` block and `contracts.vault` = v1.
+
+## D13. The manager can sign in the real QoreX (15:51)
+`signArbitrary` is in QoreX 0.4.6's capabilities, and its QoreSign v1 output is the format the vault already checks.
+The site builds a mandate for the visitor's QoreX account; the server checks the signature off chain, with
+`pqcVerify` over `ImbangVault.mandateMessage`, and with a read-only `registerMandate` call, and sends nothing. Measured
+with the real extension (`evidence/qorex-real.json`): all checks passed; the vault stopped at the escrow allowance.
+Not built: the QoreX account's fUSD allowance and agent-key link, which a site cannot request. Undo: remove the
+card, `server/qorex.ts` and the two routes.

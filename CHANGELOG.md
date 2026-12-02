@@ -10,7 +10,9 @@
   each payment's hybrid layer (D11).
 - Site: the meter shows what the agent key may call and move, window transactions used, no duplicate runs; site and
   chain daily caps aligned. Video re-rendered (98 s), slides, cover and screenshots regenerated.
-- Tests: 44 Foundry, 14 vitest, 12 Playwright; `pnpm verify` 49 of 49.
+- Sign the mandate in your own QoreX (`signArbitrary`), checked off chain, by `pqcVerify` over the vault's bytes and by a
+  read-only `registerMandate` call; tested with the real QoreX 0.4.6 (D13).
+- Tests: 44 Foundry, 14 vitest, 16 Playwright; `pnpm verify` 50 of 50.
 
 ## 1.0.0 (2 December 2026)
 

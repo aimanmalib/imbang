@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-02T15:30:04.005Z",
-  "passed": 49,
+  "at": "2026-12-02T15:58:27.758Z",
+  "passed": 50,
   "failed": 0,
   "checks": [
     {
@@ -247,6 +247,11 @@
       "what": "2026-12-02T15-03-20-000Z-poisoned-forced-attack-only.json: Same transfer from the agent's own account",
       "ok": true,
       "detail": "refused at broadcast: no tx exists by design"
+    },
+    {
+      "what": "QoreX 0.4.6 signArbitrary mandate signature: pqcVerify over the vault's mandate bytes",
+      "ok": true,
+      "detail": "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr"
     }
   ]
 }

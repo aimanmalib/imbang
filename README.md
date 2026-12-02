@@ -42,15 +42,15 @@ written. Feed it a poisoned bill and force the injected payment through, and the
    the spending rule, one by the EVM window. Press **Run the agent**: the mandate is signed, checked twice with
    ML-DSA-87, paid from escrow, retired on Mentari and closed with a signed report, about a minute.
 2. Open any transaction link on the page or in [Proof on testnet](#proof-on-testnet); links open on the testnet.
-3. Run `pnpm install --frozen-lockfile && pnpm verify` in a fresh clone: 49 of 49 checks from public endpoints, no keys.
+3. Run `pnpm install --frozen-lockfile && pnpm verify` in a fresh clone: 50 of 50 checks from public endpoints, no keys.
    Watch the [98 s video](https://imbang.sasateguh.com/video/imbang.mp4) or the [slides](docs/deck.pdf) for the rest.
 
 > **Where it stands** (2 Dec 2026, from [`evidence/`](evidence/)):
 > - Runs recorded in [`evidence/runs/`](evidence/runs/) on two vault versions; since 14:35 UTC the agent also runs by itself every 3 hours, counted live on the site and at [`/api/stats`](https://imbang.sasateguh.com/api/stats).
 > - The poisoned payment of 10 fUSD is refused by the spending rule, which lists no token: `authenticator not permitted for this action`
 >   ([`7A5BAC2B…`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A?network=testnet)), and refused again by the EVM window.
-> - `pnpm verify` re-checks all of it from public endpoints with no keys: 49 of 49 checks passed ([`verify.json`](evidence/verify.json)).
-> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 14 unit tests, 12 browser tests in Chromium and WebKit (iPhone 13).
+> - `pnpm verify` re-checks all of it from public endpoints with no keys: 50 of 50 checks passed ([`verify.json`](evidence/verify.json)).
+> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 14 unit tests, 16 browser tests in Chromium and WebKit (iPhone 13).
 
 ### Version 2: the budget sits in escrow (decision D12)
 
@@ -72,6 +72,25 @@ panel at the top of the site counts its work from the chain, not from the server
 watt-hours retired and fUSD paid (read from `ImbangVault`), payments the chain refused (the chain's own
 `abstractaccount_execution_failed` events on the building's account) and the agent's transactions the chain verified
 as ML-DSA-87 signed. The same numbers are at <https://imbang.sasateguh.com/api/stats>.
+
+## Sign the mandate in your own QoreX
+
+The manager's side runs in the real wallet too. On the site, **Sign in QoreX** asks QoreX to connect, builds a mandate
+whose manager is your QoreX account, and asks QoreX to sign it with `window.qorex.native.signArbitrary` (QoreSign
+message-signing v1, ML-DSA-87). QoreX shows every term in plain text before you approve. The server then checks the
+signature three ways and sends nothing: off chain against your registered key, with the chain's `pqcVerify` precompile
+over the exact bytes the vault rebuilds (`ImbangVault.mandateMessage`), and with a read-only call of
+`ImbangVault.registerMandate` itself, which shows how far the vault gets.
+
+I ran it with the real QoreX 0.4.6 extension (the Chrome Web Store build, driven by Playwright on my host, with a new
+test wallet `qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr`) on 2 Dec 2026 at 15:51 UTC: all three checks passed, and
+the vault accepted the signature and stopped at the escrow step (`ERC20InsufficientAllowance`), because that wallet
+had not given the vault an fUSD allowance ([`evidence/qorex-real.json`](evidence/qorex-real.json); `pnpm verify`
+re-checks the signature with `pqcVerify`). Registering a QoreX manager for real would also need that allowance and the
+agent's key linked to the account, which a site cannot ask QoreX for (FAQ: key and authority messages stay in the
+wallet). Not built yet: those two steps from inside QoreX.
+
+<p align="center"><img src="docs/images/qorex-3-sign.png" width="300" alt="The QoreX 0.4.6 signing popup on testnet: imbang.sasateguh.com asks to sign a message, signing moves no funds, and the full mandate text with every term"> <img src="docs/images/qorex-4-result.png" width="460" alt="The site after signing: the text matches the vault's, the ML-DSA-87 signature verifies off chain, pqcVerify returns true for the vault's bytes, and the vault stopped at the escrow step"></p>
 
 ## Check it in 3 steps
 
@@ -206,6 +225,7 @@ envelope and refused the payment inside it, which also uses up the signed reques
 |---|---|
 | `@qorechain/sdk` 0.14.0 | [`agent/src/chain.ts`](agent/src/chain.ts): `EthNativeSigner` (hybrid signing), `linkAuthenticatorMsgs`, `signAuthenticatorLinkEd25519`, `buildPhantomExecuteEvm`, `fetchAuthNonce`, `openEvmWindowMsg`, `fetchEvmWindow`, `fetchSpendingRules`, `crossvm.crossVmCall`, `buildRegisterPqcKeyMsg` |
 | `@qorechain/qoresign` 0.2.0 | [`agent/src/messages.ts`](agent/src/messages.ts): `signMessage`, `messagePqSignBytes`; [`agent/src/run.ts`](agent/src/run.ts): `verifyMessageWithChain` |
+| QoreX 0.4.6 (`window.qorex.native`: `enable`, `getKey`, `signArbitrary`) | [`web/app.js`](web/app.js) `qorexSign`, [`server/qorex.ts`](server/qorex.ts): the manager signs the mandate in the real wallet; tested with the real extension ([`evidence/qorex-real.json`](evidence/qorex-real.json)) |
 | `@qorechain/mcp` 0.1.1 | [`agent/src/mcp.ts`](agent/src/mcp.ts): the agent starts the QoreChain MCP server in-process and calls its read-only tools through an MCP client: `get_pq_status` (the manager's ML-DSA-87 key, the agent's own EVM window, and after paying, whether the payment carries one verified hybrid layer) and `read_contract` (the building's fUSD and the vault's allowance). The model plans with those limits in its prompt |
 | Account abstraction: linked key, spending rule, `MsgExecuteEVM` | the agent's payments |
 | `MsgOpenEVMWindow` with `allowed_targets` | the agent's own account |
@@ -256,14 +276,14 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 |---|---|---|
 | Foundry | 44 | `ImbangVault`: signed mandates, escrow at registration and refunds on report, close and expiry, (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate) |
 | vitest | 14 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons |
-| Playwright | 12 | 6 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel |
-| `pnpm verify` | 49 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
+| Playwright | 16 | 8 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel, the QoreX card without a wallet and with a QoreX signature's four checks |
+| `pnpm verify` | 50 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria
 
 | Criterion | Where to check it |
 |---|---|
-| Works as described | the live site's two buttons; `pnpm verify` (49 of 49); [`evidence/runs/`](evidence/runs/) |
+| Works as described | the live site's two buttons; `pnpm verify` (50 of 50); [`evidence/runs/`](evidence/runs/) |
 | QoreChain tech usage | [Kits and network features](#kits-and-network-features); the addresses below |
 | Post-quantum correctness and security | [the signed messages](#the-signed-messages); [`docs/threat-model.md`](docs/threat-model.md); every account hybrid-signed |
 | Originality | an energy-offset agent whose budget is a post-quantum-signed mandate enforced by the chain, tested against a prompt-injected bill |
@@ -286,8 +306,8 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
   producer, within its escrowed budget and before its deadline. It cannot move any token itself (v2; see above). The
   manager can stop it with `close` or by revoking the key.
 - **The demo holds the manager's key on the server**, so a visitor can run it without a wallet, and the manager's
-  signature is made automatically. In real use the manager signs the mandate in QoreX (`signArbitrary`, same text and
-  format); I have not built or tested that wallet path.
+  signature is made automatically. Signing the mandate in QoreX works and was tested with the real wallet (above); a
+  QoreX manager's allowance and agent-key link are not built.
 - **Recorded model answers.** The demo plays back answers from `claude-sonnet-5-5` recorded on 2 Dec 2026. The live
   model path exists behind `ANTHROPIC_API_KEY` and is not used on the site.
 - **Sample data.** The bill, the building and the producer are samples. Each run offsets 500 Wh against a 1,240 kWh

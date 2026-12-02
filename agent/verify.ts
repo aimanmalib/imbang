@@ -6,7 +6,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { getAddress, type Hex } from "viem";
+import { getAddress, parseAbi, type Hex } from "viem";
 import { Chain } from "./src/chain.js";
 import { CONTRACTS, NETWORK } from "./src/config.js";
 import { ROOT } from "./src/paths.js";
@@ -91,6 +91,22 @@ for (const f of readdirSync(join(ROOT, "evidence/runs")).filter((x) => x.endsWit
     const r = (await chain.evm.readContract({ address: CONTRACTS.mentari, abi: MENTARI_ABI, functionName: "retirement", args: [m.retirement] })) as { holder: string; wh: bigint };
     check(`${f}: mandate closed on chain, retirement ${m.retirement} belongs to the agent and matches`, m.closed && getAddress(r.holder) === getAddress(m.terms.agent) && r.wh === m.usedWh);
   }
+}
+
+// The real QoreX signature (evidence/qorex-real.json): re-checked by the chain's pqcVerify over the vault's own bytes.
+{
+  const q = read("qorex-real.json") as { signer: string; terms: Record<string, string>; signature: { mlDsa87SignatureBase64: string } };
+  const t = q.terms;
+  const terms = { manager: getAddress(t.manager!), agent: getAddress(t.agent!), payee: getAddress(t.payee!), maxWh: BigInt(t.maxWh!), maxFusd: BigInt(t.maxFusd!), until: BigInt(t.until!), id: BigInt(t.id!), building: t.building! };
+  const msg = (await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandateMessage", args: [terms] })) as Hex;
+  const pqc = parseAbi([
+    "function pqcVerify(bytes pubkey, bytes signature, bytes message) view returns (bool)",
+    "function pqcKeyStatus(address account) view returns (bool registered, uint8 algorithmId, bytes pubkey, bool possessionProven)",
+  ]);
+  const st = (await chain.evm.readContract({ address: "0x0000000000000000000000000000000000000a02", abi: pqc, functionName: "pqcKeyStatus", args: [terms.manager] })) as readonly [boolean, number, Hex, boolean];
+  const sig = `0x${Buffer.from(q.signature.mlDsa87SignatureBase64, "base64").toString("hex")}` as Hex;
+  const ok = st[0] && ((await chain.evm.readContract({ address: "0x0000000000000000000000000000000000000a01", abi: pqc, functionName: "pqcVerify", args: [st[2], sig, msg] })) as boolean);
+  check("QoreX 0.4.6 signArbitrary mandate signature: pqcVerify over the vault's mandate bytes", ok, q.signer);
 }
 
 const failed = checks.filter((c) => !c.ok).length;

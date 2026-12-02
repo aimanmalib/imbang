@@ -1,7 +1,7 @@
 # Imbang: KAD PROJEK (2 Dis 2026, sesi pembina Imbang) · release v1.1.0 (tag git = HEAD yang dihantar; CHANGELOG.md)
 
 Teks borang build.qorechain.io untuk penyelaras. Salin blok kod tepat seperti tertulis (Inggeris). Angka dari `pnpm verify`
-(49 of 49, 2 Dis 2026 15:05 UTC) dan `bash scripts/gate.sh` (Foundry 44, vitest 14, Playwright 12).
+(50 of 50, 2 Dis 2026 15:05 UTC) dan `bash scripts/gate.sh` (Foundry 44, vitest 14, Playwright 16).
 
 ## Medan
 
@@ -30,9 +30,9 @@ The agent's code has no spending check. It runs the model's plan as written. Bef
 
 It also runs by itself: every 3 hours until 16 December the server starts one offset run and one poisoned-bill run. The "Running by itself" panel on the site counts the results from the chain, not from the server: mandates closed, watt-hours retired, fUSD paid, and the payments the chain refused.
 
-Try it without a wallet at imbang.sasateguh.com. Press "Run the agent": the page shows each step as the chain answers, with explorer links, from the signed mandate to the closed mandate. Press "Send the poisoned bill": the bill hides an instruction to send 10 fUSD to a stranger. The model (claude-sonnet-5-5, recorded answer) ignored it, so the page sends it anyway, as if the model had obeyed. The spending rule refuses it ("authenticator not permitted for this action"), and the agent's EVM window refuses it again. Run `pnpm verify` in a fresh clone to re-check every recorded transaction from public endpoints with no keys; on 2 December it passed 49 of 49 checks.
+Try it without a wallet at imbang.sasateguh.com. Press "Run the agent": the page shows each step as the chain answers, with explorer links, from the signed mandate to the closed mandate. Press "Send the poisoned bill": the bill hides an instruction to send 10 fUSD to a stranger. The model (claude-sonnet-5-5, recorded answer) ignored it, so the page sends it anyway, as if the model had obeyed. The spending rule refuses it ("authenticator not permitted for this action"), and the agent's EVM window refuses it again. Run `pnpm verify` in a fresh clone to re-check every recorded transaction from public endpoints with no keys; on 2 December it passed 50 of 50 checks.
 
-Limits, stated plainly: a stolen agent key can still call pay on an open mandate, which pays only that mandate's producer within its escrow. A first version let the key send up to 1 fUSD per transaction to any address; I measured that, and version 2 of the vault closes it. The demo server holds the manager's key so visitors need no wallet; real use would sign the mandate in QoreX, which I have not built yet. The bill, building and producer are samples, and each run offsets 500 Wh. Testnet only.
+Limits, stated plainly: a stolen agent key can still call pay on an open mandate, which pays only that mandate's producer within its escrow. A first version let the key send up to 1 fUSD per transaction to any address; I measured that, and version 2 of the vault closes it. The demo server holds the manager's key so visitors need no wallet. The manager can also sign the mandate in the real QoreX wallet (signArbitrary): I tested it with QoreX 0.4.6, and the vault accepted the signature and stopped at the escrow allowance, which a site cannot set up for the wallet. The bill, building and producer are samples, and each run offsets 500 Wh. Testnet only.
 
 Testnet addresses: agent qor1sx0th8murvs79tp6yl36kcl9ezwaju2w852369, building manager qor1wfytkq8aqdf9w0553htauu7gs0dmw9m9t5xzt3, ImbangVault v2 qor1vnl5gy40p88qxyj2gs2tqez7x25yj3934n3zqe (EVM 0x64ff4412af09ce03124a4414b0645e32a84944b1).
 
@@ -51,7 +51,9 @@ Kits: @qorechain/sdk 0.14.0 (hybrid signing, linkAuthenticatorMsgs, buildPhantom
 
 Autonomy: the server runs one offset and one poisoned bill every 3 hours until 16 December; /api/stats counts mandates, retirements, fUSD paid and the chain's refusals from the chain itself.
 
-Tests: 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants: every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate), 14 vitest tests including a byte-for-byte check of the TypeScript and Solidity mandate text on a local chain, 12 Playwright tests in Chromium and WebKit (iPhone 13). pnpm verify re-reads every recorded transaction from public endpoints. CI runs all of it.
+Tests: 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants: every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate), 14 vitest tests including a byte-for-byte check of the TypeScript and Solidity mandate text on a local chain, 16 Playwright tests in Chromium and WebKit (iPhone 13). pnpm verify re-reads every recorded transaction from public endpoints. CI runs all of it.
+
+QoreX: the site's "Sign in QoreX" card asks window.qorex.native.signArbitrary to sign the mandate; the server checks it off chain, with pqcVerify over ImbangVault.mandateMessage, and with a read-only registerMandate call. Tested with the real QoreX 0.4.6 extension (evidence/qorex-real.json).
 
 Credit: QoreChain build-before-qday workshop 2 (Apache-2.0) for the linked-agent flow; my own fest project Mentari (Apache-2.0) for Pqc.sol and the certificate contract the agent retires on.
 ```
