@@ -86,6 +86,7 @@ test("Sign in QoreX: the four checks from a real QoreX signature are shown", asy
         capabilities: ["signArbitrary"],
         enable: async () => null,
         getKey: async () => ({ bech32Address: "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr" }),
+        signDirect: async () => null,
         signArbitrary: async () => ({ signatureType: "ml-dsa-87-hybrid", classical: {}, pq: { algorithmId: 1, signature: "AA==" } }),
       },
     };

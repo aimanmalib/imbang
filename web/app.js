@@ -200,21 +200,21 @@ async function qorexSign() {
   const note = $("#qx-note");
   steps.replaceChildren();
   note.textContent = "";
-  const q = window.qorex?.native;
-  if (!q) return void (note.textContent = tr("qx.none"));
-  if (Array.isArray(q.capabilities) && !q.capabilities.includes("signArbitrary")) return void (note.textContent = tr("qx.nocap"));
+  // Detection, connect and signing go through web/src/qorex.ts (@qorechain/qorex-types), bundled as window.ImbangQorex.
+  const Q = window.ImbangQorex;
+  const r0 = Q ? Q.ready() : { ok: false, reason: "not-installed" };
+  if (!r0.ok) return void (note.textContent = tr(r0.reason === "no-sign-arbitrary" ? "qx.nocap" : "qx.none"));
   const btn = $("#qx-go");
   btn.disabled = true;
   try {
     note.textContent = tr("qx.wait");
-    await q.enable("qorechain-diana");
-    const key = await q.getKey("qorechain-diana");
-    const offer = await fetch(`/api/qorex/offer?signer=${encodeURIComponent(key.bech32Address)}`).then((r) => r.json());
+    const address = await Q.connect();
+    const offer = await fetch(`/api/qorex/offer?signer=${encodeURIComponent(address)}`).then((r) => r.json());
     if (offer.error) throw new Error(offer.error);
     const pre = $("#qx-text");
     pre.hidden = false;
     pre.textContent = offer.text;
-    const signature = await q.signArbitrary("qorechain-diana", offer.signer, offer.text);
+    const signature = await Q.sign(offer.signer, offer.text);
     const r = await fetch("/api/qorex/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ terms: offer.terms, signature, signer: offer.signer }) }).then((x) => x.json());
     if (r.error) throw new Error(r.error);
     const row = (ok, k, d) => el("li", { class: ok ? "ok" : "no" }, el("span", { class: "mark", "aria-hidden": "true", text: ok ? "✓" : "✕" }), el("span", { class: "step-t", text: tr(k) }), el("span", { class: "step-d", text: d }));
