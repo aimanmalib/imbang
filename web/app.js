@@ -42,7 +42,7 @@ const stepName = (s) => {
 const fusd = (units) => (Number(units) / 1e6).toLocaleString(state.lang === "ms" ? "ms-MY" : "en-GB", { maximumFractionDigits: 6 });
 const qor = (uqor) => (Number(uqor) / 1e6).toLocaleString(state.lang === "ms" ? "ms-MY" : "en-GB", { maximumFractionDigits: 2 });
 const short = (h) => (h.length > 20 ? `${h.slice(0, 10)}…${h.slice(-6)}` : h);
-const txLink = (h) => el("a", { class: "tx", href: EXPLORER + h, target: "_blank", rel: "noopener" }, short(h));
+const txLink = (h) => el("a", { class: "tx", href: EXPLORER + h + "?network=testnet", target: "_blank", rel: "noopener" }, short(h));
 
 function store(k, v) {
   try {

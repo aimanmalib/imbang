@@ -46,7 +46,7 @@
  "how.mandate": "Teks mandat yang ditandatangani pengurus",
  "how.bill": "Bil beracun",
  "runs.title": "Larian di testnet",
- "runs.sub": "Setiap baris ialah transaksi yang boleh dibuka dalam penjelajah (ia dibuka pada Mainnet: klik Testnet sekali).",
+ "runs.sub": "Setiap baris ialah transaksi yang boleh dibuka dalam penjelajah; pautan dibuka terus pada testnet.",
  "foot.built": "Dibina di Malaysia oleh",
  "foot.ai": "Cara AI digunakan",
  "foot.note": "Testnet QoreChain diana. Token ujian tiada nilai. Bangunan, bil dan pengeluar ialah contoh.",

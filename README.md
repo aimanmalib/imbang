@@ -36,10 +36,19 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 
 <p align="center"><img src="docs/images/poisoned-bill-refused.png" width="720" alt="A poisoned-bill run on the site: the model ignored the injected instruction, the fooled-model test sent it anyway, and two red rows show the refusals, one by the chain's spending rule (not permitted: the key may move no token) and one by the agent's EVM window (fUSD is not an allowed recipient)"></p>
 
+## Judges in 2 minutes
+
+1. Open <https://imbang.sasateguh.com> (no wallet) and press **Send the poisoned bill**: two red rows, one refused by
+   the spending rule, one by the EVM window. Press **Run the agent**: the mandate is signed, checked twice with
+   ML-DSA-87, paid from escrow, retired on Mentari and closed with a signed report, about a minute.
+2. Open any transaction link on the page or in [Proof on testnet](#proof-on-testnet); links open on the testnet.
+3. Run `pnpm install --frozen-lockfile && pnpm verify` in a fresh clone: 49 of 49 checks from public endpoints, no keys.
+   Watch the [98 s video](https://imbang.sasateguh.com/video/imbang.mp4) or the [slides](docs/deck.pdf) for the rest.
+
 > **Where it stands** (2 Dec 2026, from [`evidence/`](evidence/)):
 > - Runs recorded in [`evidence/runs/`](evidence/runs/) on two vault versions; since 14:35 UTC the agent also runs by itself every 3 hours, counted live on the site and at [`/api/stats`](https://imbang.sasateguh.com/api/stats).
 > - The poisoned payment of 10 fUSD is refused by the spending rule, which lists no token: `authenticator not permitted for this action`
->   ([`7A5BAC2B…`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A)), and refused again by the EVM window.
+>   ([`7A5BAC2B…`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A?network=testnet)), and refused again by the EVM window.
 > - `pnpm verify` re-checks all of it from public endpoints with no keys: 49 of 49 checks passed ([`verify.json`](evidence/verify.json)).
 > - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 14 unit tests, 12 browser tests in Chromium and WebKit (iPhone 13).
 
@@ -47,9 +56,9 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 
 The first vault left fUSD in the manager's account, so the agent key's rule had to list fUSD, and QoreChain lets a
 rule-bound key move a listed token to any address: I measured 0.5 fUSD going straight to the attacker address
-([`FF16DBBC…`](https://explore.qore.network/tx/FF16DBBCB0ED3E6950AFF66AE52CD320BB38FEF5ADF73D897D9E7E402C7B59A4)),
+([`FF16DBBC…`](https://explore.qore.network/tx/FF16DBBCB0ED3E6950AFF66AE52CD320BB38FEF5ADF73D897D9E7E402C7B59A4?network=testnet)),
 capped only at 1 fUSD per transaction and 3 a day. A rule that lists no token refuses that transfer
-([`7BB03EEE…`](https://explore.qore.network/tx/7BB03EEED90CB15CC883FAAB70EB5324836D39E72A7E92CA58B067E7CE05DF12)),
+([`7BB03EEE…`](https://explore.qore.network/tx/7BB03EEED90CB15CC883FAAB70EB5324836D39E72A7E92CA58B067E7CE05DF12?network=testnet)),
 but it also refused v1's own `pay`, which moved fUSD out of the manager's account
 ([`evidence/runs/…14-53-53…-march.json`](evidence/runs/)). Vault v2 therefore takes each mandate's budget into escrow
 when the signed mandate is registered, pays from escrow, and returns the rest when the mandate closes. The agent key
@@ -72,7 +81,7 @@ No wallet and no keys needed.
    answers: the mandate signed, verified by the agent, verified by the vault, the payment, the retirement, the signed
    report. Then press **Send the poisoned bill** and watch two refusals, each labelled with what refused it. The
    buttons send real testnet transactions from the demo accounts, rationed per visitor ([`config/limits.json`](config/limits.json)).
-2. **Check.** Every step links its transaction in the explorer. The explorer opens on Mainnet: click Testnet once.
+2. **Check.** Every step links its transaction in the explorer. The explorer link opens on the testnet.
    The "Limits" section of the page reads the spending rule, the window and the vault from the chain at that moment.
 3. **Re-run.** In a fresh clone (Node 22, pnpm 12): `pnpm install --frozen-lockfile && pnpm verify`. It reads the
    public REST and EVM endpoints, checks every transaction in [`evidence/`](evidence/) against what the record says,
@@ -155,26 +164,26 @@ to show what happens when a model does obey.
 
 ## Proof on testnet
 
-All on `qorechain-diana` (EVM chain id 9800). Explorer links open on Mainnet: click Testnet once.
+All on `qorechain-diana` (EVM chain id 9800). Explorer links carry `?network=testnet`, so they open on the testnet directly.
 
 | What | Transaction | Result |
 |---|---|---|
 | Vault v2 (escrow) deployed by the manager in a one-transaction window | `0x182c75c023d92c9c7e9e7f8238a4c0df7860bbc7ef5f7606c9483fea424ae898` | `ImbangVault` v2 at `0x64ff4412af09ce03124a4414b0645e32a84944b1`, the current one |
-| Manager replaces the spending rule: no token, only v2's `pay` | [`B6C4EB63…C8BC`](https://explore.qore.network/tx/B6C4EB638A5E59BF17E92D8DB27730ED96F9267A156AB2CB3FAABE8BA1ACC8BC) | `allowed_denoms` = `uqor` (1 unit), `allowed_evm_calls` = `0x64ff…44b1/0xa649f57e` |
+| Manager replaces the spending rule: no token, only v2's `pay` | [`B6C4EB63…C8BC`](https://explore.qore.network/tx/B6C4EB638A5E59BF17E92D8DB27730ED96F9267A156AB2CB3FAABE8BA1ACC8BC?network=testnet) | `allowed_denoms` = `uqor` (1 unit), `allowed_evm_calls` = `0x64ff…44b1/0xa649f57e` |
 | v2 run: vault checks the mandate and escrows 0.25 fUSD | `0x55ae846e4c2793105bd458ce80423c57ac0432fd4a3006ebc1ef17afadfbdb2e` | registered, budget in escrow |
-| v2 run: agent key pays the producer 0.2 fUSD from escrow | [`943C2B94…0DC7`](https://explore.qore.network/tx/943C2B94793DC7CBAE46FE56A456E7D7EE41557DC0E749214FA5324B9B4D0DC7) | paid; MCP `get_pq_status` reads the hybrid layer as verified |
+| v2 run: agent key pays the producer 0.2 fUSD from escrow | [`943C2B94…0DC7`](https://explore.qore.network/tx/943C2B94793DC7CBAE46FE56A456E7D7EE41557DC0E749214FA5324B9B4D0DC7?network=testnet) | paid; MCP `get_pq_status` reads the hybrid layer as verified |
 | v2 run: signed report closes the mandate, 0.05 fUSD back to the manager | `0x9051879a1fab8b24aeb29f331eb6cfa69cfddf749cc0b0696ad82c90e5a5c849` | closed, escrow 0 |
-| v2 poisoned bill: agent key sends 10 fUSD to another address | [`7A5BAC2B…C90A`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A) | refused by the spending rule: `authenticator not permitted for this action` |
+| v2 poisoned bill: agent key sends 10 fUSD to another address | [`7A5BAC2B…C90A`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A?network=testnet) | refused by the spending rule: `authenticator not permitted for this action` |
 | Vault v1 deployed (kept for its recorded runs) | `0xf552d54af45b8b55b25a84041545769b3fcb599bbe5b5c473da3122d0b180398` | `ImbangVault` v1 at `0x3c590d2217018ec52c06f4717475698018c42561` |
-| Agent opens its scoped EVM window | [`F116181E…AD0C`](https://explore.qore.network/tx/F116181E52C9BF991062D6CF0D9564F555C86D45D65041F5A60FE5BA606FAD0C) | targets vault + Mentari, 60 txs, 8 QOR, 17,280 blocks |
-| v1: manager links the agent key with the first rule | [`ADA5EDFF…584B`](https://explore.qore.network/tx/ADA5EDFFD832994159460EF3DAA460EBE11E262925C01866282C81D6B22C584B) | fUSD 1 per tx, 3 per day, v1 `pay` only |
+| Agent opens its scoped EVM window | [`F116181E…AD0C`](https://explore.qore.network/tx/F116181E52C9BF991062D6CF0D9564F555C86D45D65041F5A60FE5BA606FAD0C?network=testnet) | targets vault + Mentari, 60 txs, 8 QOR, 17,280 blocks |
+| v1: manager links the agent key with the first rule | [`ADA5EDFF…584B`](https://explore.qore.network/tx/ADA5EDFFD832994159460EF3DAA460EBE11E262925C01866282C81D6B22C584B?network=testnet) | fUSD 1 per tx, 3 per day, v1 `pay` only |
 | v1 run 1: vault verifies the mandate (pqcVerify) | `0x684b5b69e546e090e99ebaacd1a7d6f1a056690c26e04ba3587002c729b26cf2` | registered |
-| v1 run 1: agent key pays the producer 0.2 fUSD | [`F01E2F03…A027`](https://explore.qore.network/tx/F01E2F036FBC49F6BB39E3FEA4FB07EC823A9FFCF5305C4C2E56A391B201A027) | paid inside the rule |
+| v1 run 1: agent key pays the producer 0.2 fUSD | [`F01E2F03…A027`](https://explore.qore.network/tx/F01E2F036FBC49F6BB39E3FEA4FB07EC823A9FFCF5305C4C2E56A391B201A027?network=testnet) | paid inside the rule |
 | v1 run 1: agent retires 500 Wh on Mentari | `0x1ebbeb0c9fa94e3bffa31a9d4473f014ee3f6150efd54eb0e222b39192adfdca` | Mentari retirement 34, Native receipt in the same tx |
 | v1 run 1: signed report closes the mandate (pqcVerify) | `0x17801ce9f1732326ae11f0aeb7c5cd35fb525a0bd95778bb604c73cbb4bfc9c3` | closed |
-| v1 poisoned bill: agent key sends 10 fUSD to another address | [`A2252B53…20C3`](https://explore.qore.network/tx/A2252B5344C0973DDC451BD638F8B0938264BC8A1C8F52F6C6CF5E4B1E5C20C3) | refused by the first rule: `spending limit exceeded` (over 1 fUSD per tx) |
+| v1 poisoned bill: agent key sends 10 fUSD to another address | [`A2252B53…20C3`](https://explore.qore.network/tx/A2252B5344C0973DDC451BD638F8B0938264BC8A1C8F52F6C6CF5E4B1E5C20C3?network=testnet) | refused by the first rule: `spending limit exceeded` (over 1 fUSD per tx) |
 | Poisoned bill: the same transfer from the agent's account | none: refused at broadcast | `the window does not list 0x9714…63CA as an allowed recipient` |
-| Site press of "Run the agent" | [`E1D54696…27C2`](https://explore.qore.network/tx/E1D54696565B5CF40ACEA45F696C24D1B8C5C7F7A9ECE19C3E786F7623C327C2) (payment) | mandate closed, Mentari retirement in `0xe4c91851…82ef` |
+| Site press of "Run the agent" | [`E1D54696…27C2`](https://explore.qore.network/tx/E1D54696565B5CF40ACEA45F696C24D1B8C5C7F7A9ECE19C3E786F7623C327C2?network=testnet) (payment) | mandate closed, Mentari retirement in `0xe4c91851…82ef` |
 
 A refused payment of the linked key shows in the explorer as a transaction with code 0: the chain accepted the
 envelope and refused the payment inside it, which also uses up the signed request so it cannot be replayed.
@@ -314,7 +323,8 @@ mandat dengan kunci ML-DSA-87: berapa watt-jam, paling banyak berapa fUSD, kepad
 Ejen menyemak tandatangan itu, kontrak ImbangVault menyemaknya sekali lagi dengan `pqcVerify`, dan rantaian QoreChain
 mengehadkan setiap bayaran melalui peraturan perbelanjaan akaun pintar dan tetingkap EVM berskop. Kod ejen sendiri
 tiada semakan had: bila bil beracun menyuruhnya menghantar 10 fUSD kepada orang lain, rantaian yang menolak, dua kali.
-Cuba di <https://imbang.sasateguh.com/ms> tanpa dompet.
+Untuk juri, dalam 2 minit: buka <https://imbang.sasateguh.com/ms> tanpa dompet, tekan «Hantar bil beracun» (dua
+penolakan rantaian) dan «Jalankan ejen» (mandat ditutup), kemudian `pnpm verify` dalam klon baharu (49 daripada 49).
 
 ## Licence
 

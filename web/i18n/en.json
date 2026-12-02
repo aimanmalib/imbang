@@ -46,7 +46,7 @@
  "how.mandate": "The mandate text the manager signs",
  "how.bill": "The poisoned bill",
  "runs.title": "Runs on the testnet",
- "runs.sub": "Every row is a transaction you can open in the explorer (it opens on Mainnet: click Testnet once).",
+ "runs.sub": "Every row is a transaction you can open in the explorer; the links open on the testnet.",
  "foot.built": "Built in Malaysia by",
  "foot.ai": "How AI was used",
  "foot.note": "QoreChain diana testnet. Test tokens have no value. The building, bill and producer are samples.",
