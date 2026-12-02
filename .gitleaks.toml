@@ -1,8 +1,7 @@
-# gitleaks settings. The default rules stay on; one allowlist entry for public on-chain identifiers.
+# gitleaks settings. The default rules stay on; one allowlist for public on-chain identifiers.
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "Mandate keys (keccak256 of manager and id) and tx hashes in recorded runs and test fixtures are public on-chain values"
+[allowlist]
+description = "Mandate keys and tx hashes in recorded runs and test fixtures are public on-chain values"
 paths = ['''^evidence/''', '''^web/e2e/fixtures/''']
-regexes = ['''0x[0-9a-f]{64}''']
