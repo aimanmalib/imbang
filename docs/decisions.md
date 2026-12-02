@@ -60,3 +60,13 @@ transport, and reads the manager's key status and its own EVM window (`get_pq_st
 vault's allowance (`read_contract`). The model gets those lines in its prompt; after a payment the agent checks the
 payment's hybrid layer with `get_pq_status` on the transaction. The recorded answers were re-recorded with these lines
 (2 Dec 14:38 UTC). Read-only: the MCP server never signs or broadcasts. Undo: drop the step; the planner works without it.
+
+## D12. Vault v2 holds each mandate's budget in escrow (15:00)
+Measured on 2 December: a rule that lists fUSD lets the linked key send fUSD to any address (`FF16DBBC…`, 0.5 fUSD),
+capped only by the per-transaction and daily limits; a rule that lists no token refuses that (`7BB03EEE…`) but also
+refuses v1's `pay`, because `transferFrom` moved fUSD out of the manager's account (run 14:53). Vault v2
+(`0x64ff…44b1`) pulls a mandate's `maxFusd` into escrow at registration (authorised by the manager's ML-DSA-87
+signature and bounded by the allowance), pays from escrow, and returns the rest on report, close, or `expire` after the
+deadline. The rule now lists only `uqor` (1 base unit) and `allowed_evm_calls` = v2's `pay`. v1 stays on chain with its
+recorded runs; `pnpm verify` checks both. The site's daily cap (D9) no longer has to match a chain fUSD cap; it stays as
+a ration of testnet QOR. Undo: `pnpm setup` with the previous `spendingRule` block and `contracts.vault` = v1.

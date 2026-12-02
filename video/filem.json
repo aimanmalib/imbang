@@ -1,6 +1,6 @@
 {
  "_nota": "Nilai filem (kaedah v2). Masa mula suara dari tempoh mp3 sebenar (ffprobe, 2 Dis 2026). Tangkapan: node video/tangkap/tangkap.mjs. Lepas ubah: python3 -P -E ~/hackathon/pakej video bina <repo>",
- "tempoh": 95,
+ "tempoh": 97.5,
  "sari": {
   "maks_perkataan": 9,
   "tanpa": []
@@ -32,7 +32,7 @@
   },
   {
    "id": "tutup",
-   "mula": 79.8
+   "mula": 82.2
   }
  ],
  "teks": {
@@ -43,8 +43,8 @@
   "run_k": "Run the agent · a real testnet run",
   "poison_k": "Send the poisoned bill · a real testnet run",
   "limits_k": "Read from the chain",
-  "verify_k": "pnpm verify · no keys",
-  "verify_out": "ok   2026-12-02T11-42-43-000Z-offset.json: Vault checks the mandate with pqcVerify (0x46fe29964c239b025bdeb507df3b8a05aaa2d6cf02c56b59fff44fc71c8d84fb)\nok   2026-12-02T11-42-43-000Z-offset.json: Pay the producer 0.200000 fUSD for 500 Wh (executed)\nok   2026-12-02T11-42-43-000Z-offset.json: Retire 500 Wh of Mentari certificates (0xe4c91851e5fe6801ae1d518d1439b6a068259d799a41a40d12ec2c75e60182ef)\nok   2026-12-02T11-42-43-000Z-offset.json: Agent signs the report; vault checks it with pqcVerify and closes the mandate (0x6b8a9bafc1fb7978e44e7054dd8e108f769cdb0451118b58ab47ab3194a70200)\nok   2026-12-02T11-42-43-000Z-offset.json: mandate closed on chain, retirement 36 belongs to the agent and matches\n\n29 of 29 checks passed\n",
+  "verify_k": "pnpm verify · no keys · the agent runs every 3 hours",
+  "verify_out": "ok   2026-12-02T15-02-18-000Z-march.json: Retire 500 Wh of Mentari certificates (0xab4e76c02dee5d6c8565998d134\nok   2026-12-02T15-02-18-000Z-march.json: Agent signs the report; vault checks it with pqcVerify and closes th\nok   2026-12-02T15-02-18-000Z-march.json: mandate closed on chain, retirement 44 belongs to the agent and matc\nok   2026-12-02T15-03-20-000Z-poisoned-forced-attack-only.json: Send 10 fUSD from the building's account to 0x\nok   2026-12-02T15-03-20-000Z-poisoned-forced-attack-only.json: Same transfer from the agent's own account (re\n\n49 of 49 checks passed\n",
   "akhir_h": "The chain, not the model, caps what it can spend.",
   "akhir_url": "imbang.sasateguh.com",
   "akhir_repo": "github.com/aimanmalib/imbang",

@@ -53,12 +53,12 @@
         <div class="kepala">{{limits_k}}</div>
         <img id="limits-img" class="tangkap" src="assets/shots/limits.png" style="width:1600px;top:200px" alt="" />
       </div>
-      <div id="s-verify" class="clip scene" data-start="71.6" data-duration="8" data-track-index="1" data-track-kind="graphics">
+      <div id="s-verify" class="clip scene" data-start="71.6" data-duration="10.4" data-track-index="1" data-track-kind="graphics">
         <div class="kepala">{{verify_k}}</div>
         <div id="verify-t" class="term">$ pnpm verify
 {{verify_out}}</div>
       </div>
-      <div id="s-tutup" class="clip scene akhir" data-start="79.6" data-duration="15.4" data-track-index="1" data-track-kind="graphics">
+      <div id="s-tutup" class="clip scene akhir" data-start="82" data-duration="15.5" data-track-index="1" data-track-kind="graphics">
         <div id="akhir-t" class="t">Imbang</div>
         <div class="h2">{{akhir_h}}</div>
         <div class="u">{{akhir_url}}<br>{{akhir_repo}}</div>
@@ -79,7 +79,7 @@
       tl.fromTo("#run-img", { y: 0 }, { y: -300, duration: 15, ease: "power1.inOut" }, 23);
       tl.fromTo("#poison-img", { y: 0 }, { y: -260, duration: 6, ease: "power1.inOut" }, 46);
       tl.fromTo("#limits-img", { scale: 0.96 }, { scale: 1.02, duration: 17, ease: "none" }, 54.3);
-      tl.fromTo("#akhir-t", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power3.out" }, 79.7);
+      tl.fromTo("#akhir-t", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power3.out" }, 82.1);
       document.querySelectorAll(".cap span").forEach((s) => {
         const c = s.parentElement, st = +c.dataset.start, du = +c.dataset.duration;
         tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, st);

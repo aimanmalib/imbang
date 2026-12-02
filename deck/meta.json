@@ -27,11 +27,11 @@
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nPost-quantum correctness and security\nThe poisoned bill\nThe bill hides an instruction to send 10 fUSD to a stranger.\nThe model ignored it; the page sends it anyway, as if the model had obeyed.\nThe spending rule refuses it, and the agent's EVM window refuses it again.\nBoth refusals come from the chain",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nPost-quantum correctness and security\nThe poisoned bill\nThe bill hides an instruction to send 10 fUSD to a stranger.\nThe model ignored it; the page sends it anyway, as if the model had obeyed.\nThe spending rule lists no token, so the chain refuses it; the agent's EVM window refuses it again.\nBoth refusals come from the chain",
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nQoreChain tech usage\nWhat the chain enforces\nSmart-account spending rule: fUSD only, 1 per transaction, 3 per day, only ImbangVault.pay.\nScoped EVM window: two targets, 60 transactions, 8 QOR of value and fees, 17,280 blocks.\nVault: payee, watt-hours, fUSD and deadline from the signed mandate.\nRead live from the chain on the site",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nQoreChain tech usage\nWhat the chain enforces\nSmart-account spending rule: one call, ImbangVault.pay; no token the key may move itself.\nScoped EVM window: two targets, 60 transactions, 8 QOR of value and fees, 17,280 blocks.\nVault v2: the signed mandate's budget sits in escrow; pay reaches only its producer, the rest goes back.\nRead live from the chain on the site",
   "links": []
  },
  {
@@ -39,11 +39,11 @@
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n31 of 31\npnpm verify checks, no keys\n37\nFoundry tests (fuzz, invariants)\n12\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n49 of 49\npnpm verify checks, no keys\n44\nFoundry tests (fuzz, invariants)\n12\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nClarity\nLimits, stated plainly\nThe rule caps amounts, not recipients: a stolen agent key can send at most 1 fUSD per transaction and 3 per day to any address. Measured.\nThe demo holds the manager's key so visitors need no wallet.\nRecorded model answers; sample bill, building and producer. Testnet only.\n\nAI_USAGE.md says how AI coding agents built it.",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nClarity\nLimits, stated plainly\nA stolen agent key can only call pay on an open mandate: its producer, its escrow, its deadline.\nVersion 1 let the key send up to 1 fUSD per transaction to any address. Measured, then closed in version 2.\nThe demo holds the manager's key so visitors need no wallet; recorded model answers; sample bill. Testnet only.\n\nAI_USAGE.md says how AI coding agents built it.",
   "links": []
  }
 ]

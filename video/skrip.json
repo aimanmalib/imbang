@@ -21,13 +21,13 @@
   },
   {
    "id": "limits",
-   "sari": "These limits are read from the chain: 1 fUSD per payment, 3 per day, one contract function, and a window with two targets, 60 transactions and an end block. The rule caps amounts, not recipients, so a stolen agent key loses at most 3 fUSD a day.",
-   "baca": "These limits are read from the chain: one F U S D per payment, three per day, one contract function, and a window with two targets, sixty transactions and an end block. The rule caps amounts, not recipients, so a stolen agent key loses at most three F U S D a day."
+   "sari": "These limits are read from the chain. The agent's key may call one contract function and move no token itself. Each mandate's budget waits in escrow and can only reach its producer. The agent's own window has two targets, 60 transactions and an end block.",
+   "baca": "These limits are read from the chain. The agent's key may call one contract function and move no token itself. Each mandate's budget waits in escrow and can only reach its producer. The agent's own window has two targets, sixty transactions and an end block."
   },
   {
    "id": "verify",
-   "sari": "Every transaction is recorded, and pnpm verify checks all of it again from public endpoints, with no keys.",
-   "baca": "Every transaction is recorded, and p n p m verify checks all of it again from public endpoints, with no keys."
+   "sari": "The agent also runs by itself every three hours, and pnpm verify checks every recorded transaction again from public endpoints, with no keys.",
+   "baca": "The agent also runs by itself every three hours, and p n p m verify checks every recorded transaction again from public endpoints, with no keys."
   },
   {
    "id": "tutup",

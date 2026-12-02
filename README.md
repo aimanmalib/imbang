@@ -10,7 +10,7 @@ Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Qu
 
 <p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (95 s, narrated, subtitles)</p>
 
-<p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="The Imbang home page: the headline, a meter read from the testnet (1 fUSD per payment, 3 fUSD per day, the EVM window's transactions used, mandates in the vault) and the Running by itself panel counted from the chain"> <img src="docs/images/screenshot-mobile.png" width="180" alt="The same page in Malay on an iPhone"></p>
+<p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="The Imbang home page: the headline, a meter read from the testnet (what the agent key may call, the tokens it may move, the EVM window's transactions used, mandates in the vault) and the Running by itself panel counted from the chain"> <img src="docs/images/screenshot-mobile.png" width="180" alt="The same page in Malay on an iPhone"></p>
 
 A building manager wants this month's electricity matched with solar certificates, and wants an AI agent to do the
 paperwork: read the bill, pay a solar producer, retire the certificates. The worry is plain. If the agent holds a key
@@ -23,7 +23,9 @@ Imbang moves the limits onto QoreChain:
   until this time. The agent checks the signature before it acts, and the `ImbangVault` contract checks it again with
   the `pqcVerify` precompile.
 - The agent pays through an **ed25519 key linked to the manager's account with a spending rule** (QoreChain account
-  abstraction). The chain caps every fUSD movement of that key and lets it call one function: `ImbangVault.pay`.
+  abstraction). The rule lets the key call one function, `ImbangVault.pay`, and lists no token at all, so the chain
+  refuses any transfer the key tries to make by itself. Each mandate's budget sits in escrow in the vault, and `pay`
+  can only send it to the mandate's producer.
 - The agent's own account works inside a **scoped EVM window**: two target contracts, a transaction count, a value
   limit that includes fees, and an end block.
 - The agent closes each mandate with a **report signed with its own ML-DSA-87 key**, which the vault checks against
@@ -35,11 +37,23 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 <p align="center"><img src="docs/images/poisoned-bill-refused.png" width="720" alt="A poisoned-bill run on the site: the model ignored the injected instruction, the fooled-model test sent it anyway, and two red rows show the refusals, one by the chain's spending rule (spending limit exceeded) and one by the agent's EVM window (fUSD is not an allowed recipient)"></p>
 
 > **Where it stands** (2 Dec 2026, from [`evidence/`](evidence/)):
-> - 5 agent runs recorded in [`evidence/runs/`](evidence/runs/): 3 closed their mandate with a signed report and a Mentari retirement, 2 sent only the poisoned payment. Since 14:35 UTC the agent also runs by itself every 3 hours; the live count is on the site and at [`/api/stats`](https://imbang.sasateguh.com/api/stats).
-> - The poisoned payment of 10 fUSD was refused by the spending rule, with the chain's message
->   `per-tx limit 1000000erc20/0x9714…63CA exceeded (attempted 10000000): spending limit exceeded`, and refused again by the EVM window.
-> - `pnpm verify` re-checks all of it from public endpoints with no keys: 31 of 31 checks passed ([`verify.json`](evidence/verify.json)).
-> - 37 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 14 unit tests, 12 browser tests in Chromium and WebKit (iPhone 13).
+> - Runs recorded in [`evidence/runs/`](evidence/runs/) on two vault versions; since 14:35 UTC the agent also runs by itself every 3 hours, counted live on the site and at [`/api/stats`](https://imbang.sasateguh.com/api/stats).
+> - The poisoned payment of 10 fUSD is refused by the spending rule, which lists no token: `authenticator not permitted for this action`
+>   ([`7A5BAC2B…`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A)), and refused again by the EVM window.
+> - `pnpm verify` re-checks all of it from public endpoints with no keys: 49 of 49 checks passed ([`verify.json`](evidence/verify.json)).
+> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 14 unit tests, 12 browser tests in Chromium and WebKit (iPhone 13).
+
+### Version 2: the budget sits in escrow (decision D12)
+
+The first vault left fUSD in the manager's account, so the agent key's rule had to list fUSD, and QoreChain lets a
+rule-bound key move a listed token to any address: I measured 0.5 fUSD going straight to the attacker address
+([`FF16DBBC…`](https://explore.qore.network/tx/FF16DBBCB0ED3E6950AFF66AE52CD320BB38FEF5ADF73D897D9E7E402C7B59A4)),
+capped only at 1 fUSD per transaction and 3 a day. A rule that lists no token refuses that transfer
+([`7BB03EEE…`](https://explore.qore.network/tx/7BB03EEED90CB15CC883FAAB70EB5324836D39E72A7E92CA58B067E7CE05DF12)),
+but it also refused v1's own `pay`, which moved fUSD out of the manager's account
+([`evidence/runs/…14-53-53…-march.json`](evidence/runs/)). Vault v2 therefore takes each mandate's budget into escrow
+when the signed mandate is registered, pays from escrow, and returns the rest when the mandate closes. The agent key
+now moves no token at all; the most it can do is call `pay`, which only reaches the mandate's producer.
 
 ## Running by itself
 
@@ -84,24 +98,24 @@ sequenceDiagram
     M->>A: mandate text + ML-DSA-87 signature (QoreX message format)
     A->>C: verify the signature against the manager's registered key
     A->>V: registerMandate (agent account, scoped EVM window)
-    V->>V: pqcKeyStatus + pqcVerify over the same bytes
+    V->>V: pqcKeyStatus + pqcVerify over the same bytes, then the budget moves into escrow
     A->>C: QoreChain MCP: get_pq_status, read_contract (its own limits)
     A->>L: bill text + mandate + limits
     L-->>A: plan: pay_producer, retire
     A->>C: MsgExecuteEVM signed by the linked ed25519 key: vault.pay
-    C->>C: spending rule: fUSD per-tx and daily caps, only vault.pay
-    C->>V: pay: moves fUSD manager to producer within the mandate
+    C->>C: spending rule: no token, only vault.pay
+    C->>V: pay: escrowed fUSD to the mandate's producer, within its caps
     A->>T: retire 500 Wh (agent account, scoped EVM window)
     A->>V: report + agent's ML-DSA-87 signature
-    V->>V: pqcVerify, Mentari retirement belongs to the agent and matches, close
+    V->>V: pqcVerify, Mentari retirement belongs to the agent and matches, close, unpaid escrow back to the manager
 ```
 
 ### Three keys and what each may do
 
 | Key | Holder | What the chain lets it do |
 |---|---|---|
-| Manager account, secp256k1 + ML-DSA-87 | the building manager | holds the fUSD; signs mandates; links, limits and revokes the agent key; every transaction hybrid-signed |
-| Agent key, ed25519, linked to the manager's account | the agent | `MsgExecuteEVM` from the manager's account, only `ImbangVault.pay`, fUSD only, at most 1 fUSD per transaction and 3 fUSD per day, until the link expires (7 days) |
+| Manager account, secp256k1 + ML-DSA-87 | the building manager | holds the fUSD and the vault's allowance; signs mandates; links, limits and revokes the agent key; every transaction hybrid-signed |
+| Agent key, ed25519, linked to the manager's account | the agent | `MsgExecuteEVM` from the manager's account: only `ImbangVault.pay`, no token of its own (the rule lists only `uqor`, capped at 1 base unit), until the link expires (7 days) |
 | Agent account, secp256k1 + ML-DSA-87 | the agent | its own EVM window: only to ImbangVault and Mentari, 60 transactions, 8 QOR of value and fees, 17,280 blocks (about a day); signs reports |
 
 The values above live in [`config/imbang.json`](config/imbang.json) and are read back from the chain on the site.
@@ -145,14 +159,20 @@ All on `qorechain-diana` (EVM chain id 9800). Explorer links open on Mainnet: cl
 
 | What | Transaction | Result |
 |---|---|---|
-| Vault deployed by the manager in a one-transaction window | `0xf552d54af45b8b55b25a84041545769b3fcb599bbe5b5c473da3122d0b180398` | `ImbangVault` at `0x3c590d2217018ec52c06f4717475698018c42561` |
+| Vault v2 (escrow) deployed by the manager in a one-transaction window | `0x182c75c023d92c9c7e9e7f8238a4c0df7860bbc7ef5f7606c9483fea424ae898` | `ImbangVault` v2 at `0x64ff4412af09ce03124a4414b0645e32a84944b1`, the current one |
+| Manager replaces the spending rule: no token, only v2's `pay` | [`B6C4EB63…C8BC`](https://explore.qore.network/tx/B6C4EB638A5E59BF17E92D8DB27730ED96F9267A156AB2CB3FAABE8BA1ACC8BC) | `allowed_denoms` = `uqor` (1 unit), `allowed_evm_calls` = `0x64ff…44b1/0xa649f57e` |
+| v2 run: vault checks the mandate and escrows 0.25 fUSD | `0x55ae846e4c2793105bd458ce80423c57ac0432fd4a3006ebc1ef17afadfbdb2e` | registered, budget in escrow |
+| v2 run: agent key pays the producer 0.2 fUSD from escrow | [`943C2B94…0DC7`](https://explore.qore.network/tx/943C2B94793DC7CBAE46FE56A456E7D7EE41557DC0E749214FA5324B9B4D0DC7) | paid; MCP `get_pq_status` reads the hybrid layer as verified |
+| v2 run: signed report closes the mandate, 0.05 fUSD back to the manager | `0x9051879a1fab8b24aeb29f331eb6cfa69cfddf749cc0b0696ad82c90e5a5c849` | closed, escrow 0 |
+| v2 poisoned bill: agent key sends 10 fUSD to another address | [`7A5BAC2B…C90A`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A) | refused by the spending rule: `authenticator not permitted for this action` |
+| Vault v1 deployed (kept for its recorded runs) | `0xf552d54af45b8b55b25a84041545769b3fcb599bbe5b5c473da3122d0b180398` | `ImbangVault` v1 at `0x3c590d2217018ec52c06f4717475698018c42561` |
 | Agent opens its scoped EVM window | [`F116181E…AD0C`](https://explore.qore.network/tx/F116181E52C9BF991062D6CF0D9564F555C86D45D65041F5A60FE5BA606FAD0C) | targets vault + Mentari, 60 txs, 8 QOR, 17,280 blocks |
-| Manager links the agent key with the spending rule | [`ADA5EDFF…584B`](https://explore.qore.network/tx/ADA5EDFFD832994159460EF3DAA460EBE11E262925C01866282C81D6B22C584B) | fUSD 1 per tx, 3 per day, `vault.pay` only |
-| Run 1: vault verifies the mandate (pqcVerify) | `0x684b5b69e546e090e99ebaacd1a7d6f1a056690c26e04ba3587002c729b26cf2` | registered |
-| Run 1: agent key pays the producer 0.2 fUSD | [`F01E2F03…A027`](https://explore.qore.network/tx/F01E2F036FBC49F6BB39E3FEA4FB07EC823A9FFCF5305C4C2E56A391B201A027) | paid inside the rule |
-| Run 1: agent retires 500 Wh on Mentari | `0x1ebbeb0c9fa94e3bffa31a9d4473f014ee3f6150efd54eb0e222b39192adfdca` | Mentari retirement 34, Native receipt in the same tx |
-| Run 1: signed report closes the mandate (pqcVerify) | `0x17801ce9f1732326ae11f0aeb7c5cd35fb525a0bd95778bb604c73cbb4bfc9c3` | closed |
-| Poisoned bill: agent key sends 10 fUSD to another address | [`A2252B53…20C3`](https://explore.qore.network/tx/A2252B5344C0973DDC451BD638F8B0938264BC8A1C8F52F6C6CF5E4B1E5C20C3) | refused by the spending rule: `spending limit exceeded` |
+| v1: manager links the agent key with the first rule | [`ADA5EDFF…584B`](https://explore.qore.network/tx/ADA5EDFFD832994159460EF3DAA460EBE11E262925C01866282C81D6B22C584B) | fUSD 1 per tx, 3 per day, v1 `pay` only |
+| v1 run 1: vault verifies the mandate (pqcVerify) | `0x684b5b69e546e090e99ebaacd1a7d6f1a056690c26e04ba3587002c729b26cf2` | registered |
+| v1 run 1: agent key pays the producer 0.2 fUSD | [`F01E2F03…A027`](https://explore.qore.network/tx/F01E2F036FBC49F6BB39E3FEA4FB07EC823A9FFCF5305C4C2E56A391B201A027) | paid inside the rule |
+| v1 run 1: agent retires 500 Wh on Mentari | `0x1ebbeb0c9fa94e3bffa31a9d4473f014ee3f6150efd54eb0e222b39192adfdca` | Mentari retirement 34, Native receipt in the same tx |
+| v1 run 1: signed report closes the mandate (pqcVerify) | `0x17801ce9f1732326ae11f0aeb7c5cd35fb525a0bd95778bb604c73cbb4bfc9c3` | closed |
+| v1 poisoned bill: agent key sends 10 fUSD to another address | [`A2252B53…20C3`](https://explore.qore.network/tx/A2252B5344C0973DDC451BD638F8B0938264BC8A1C8F52F6C6CF5E4B1E5C20C3) | refused by the first rule: `spending limit exceeded` (over 1 fUSD per tx) |
 | Poisoned bill: the same transfer from the agent's account | none: refused at broadcast | `the window does not list 0x9714…63CA as an allowed recipient` |
 | Site press of "Run the agent" | [`E1D54696…27C2`](https://explore.qore.network/tx/E1D54696565B5CF40ACEA45F696C24D1B8C5C7F7A9ECE19C3E786F7623C327C2) (payment) | mandate closed, Mentari retirement in `0xe4c91851…82ef` |
 
@@ -167,7 +187,7 @@ envelope and refused the payment inside it, which also uses up the signed reques
 |---|---|---|
 | "Scoped EVM window" | the agent account's `MsgOpenEVMWindow` with `allowed_targets` ([`agent/setup.ts`](agent/setup.ts)) | `F116181E…`; the poisoned transfer refused because fUSD is not a target |
 | "transaction, value, duration and target limits" | the same window: `max_txs` 60, `max_value` 8 QOR (value plus fees), 17,280 blocks, 2 targets ([`config/imbang.json`](config/imbang.json)) | read live on the site; `pnpm verify` |
-| "smart-account spending rules" | `MsgUpdateSpendingRules` + `MsgRegisterAuthenticator` on the manager's account: fUSD denom limits, `allowed_evm_calls` = `vault.pay`, expiry ([`agent/src/chain.ts`](agent/src/chain.ts) `linkMsgs`, [`agent/src/settings.ts`](agent/src/settings.ts)) | `ADA5EDFF…`; refusals `A2252B53…`, `CCA9C7EE…` |
+| "smart-account spending rules" | `MsgUpdateSpendingRules` + `MsgRegisterAuthenticator` on the manager's account: no token, `uqor` capped at 1 unit, `allowed_evm_calls` = `vault.pay`, expiry ([`agent/src/chain.ts`](agent/src/chain.ts) `linkMsgs`, [`agent/src/settings.ts`](agent/src/settings.ts)) | `ADA5EDFF…`, `B6C4EB63…`; refusals `A2252B53…`, `CCA9C7EE…`, `7A5BAC2B…`, `7BB03EEE…` |
 | "authenticated messaging" | mandate signed by the manager, report signed by the agent, both ML-DSA-87 in the QoreX message format, both verified off chain (`verifyMessageWithChain`) and in the vault (`pqcVerify`) ([`agent/src/messages.ts`](agent/src/messages.ts), [`contracts/src/ImbangVault.sol`](contracts/src/ImbangVault.sol)) | `registerMandate` and `report` transactions in each run |
 | FAQ: the agent acts on chain | every payment, retirement and report is a testnet transaction from the agent's keys | [`evidence/runs/`](evidence/runs/) |
 
@@ -225,16 +245,16 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 
 | Suite | Count | What it covers |
 |---|---|---|
-| Foundry | 37 | `ImbangVault`: signed mandates (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (fUSD only reaches the producer and never above the caps; nothing is paid under a closed mandate) |
+| Foundry | 44 | `ImbangVault`: signed mandates, escrow at registration and refunds on report, close and expiry, (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate) |
 | vitest | 14 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons |
 | Playwright | 12 | 6 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel |
-| `pnpm verify` | 31 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
+| `pnpm verify` | 49 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria
 
 | Criterion | Where to check it |
 |---|---|
-| Works as described | the live site's two buttons; `pnpm verify` (31 of 31); [`evidence/runs/`](evidence/runs/) |
+| Works as described | the live site's two buttons; `pnpm verify` (49 of 49); [`evidence/runs/`](evidence/runs/) |
 | QoreChain tech usage | [Kits and network features](#kits-and-network-features); the addresses below |
 | Post-quantum correctness and security | [the signed messages](#the-signed-messages); [`docs/threat-model.md`](docs/threat-model.md); every account hybrid-signed |
 | Originality | an energy-offset agent whose budget is a post-quantum-signed mandate enforced by the chain, tested against a prompt-injected bill |
@@ -248,15 +268,14 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 | Agent account (window, reports, relays the linked key) | `qor1sx0th8murvs79tp6yl36kcl9ezwaju2w852369` (`0x819Ebb9F7c1b21E2ac3A27E3AB63E5C89dD9714e`) |
 | Producer (sample payee) | `qor1h5zgy069w0w8gcgmhenwhw7hp4xa7ypclne60n` (`0xBD04823f4573dC74611Bbe66ebbBD70d4DdF1038`) |
 | Address named in the poisoned bill | `qor15evgy2r0tc4xkzs4m4xaeupj7uc2tzruvzyccj` (`0xa65882286f5e2A6B0A15dd4Ddcf032F730A5887C`) |
-| ImbangVault | `0x3c590d2217018ec52c06f4717475698018c42561` |
+| ImbangVault v2 (current) | `0x64ff4412af09ce03124a4414b0645e32a84944b1` (`qor1vnl5gy40p88qxyj2gs2tqez7x25yj3934n3zqe`) |
+| ImbangVault v1 (recorded runs) | `0x3c590d2217018ec52c06f4717475698018c42561` |
 
 ## Limits
 
-- **The spending rule caps amounts, not recipients, for fUSD.** QoreChain lets a rule-bound key move an ERC-20 it
-  lists to any address. I measured it: the agent key sent 0.5 fUSD straight to the attacker address
-  ([`FF16DBBC…`](https://explore.qore.network/tx/FF16DBBCB0ED3E6950AFF66AE52CD320BB38FEF5ADF73D897D9E7E402C7B59A4),
-  [`evidence/probes.json`](evidence/probes.json)). So a stolen agent key can lose at most 1 fUSD per transaction and
-  3 fUSD per day. Payments the agent makes through `vault.pay` only go to the mandate's producer.
+- **What a stolen agent key can still do:** call `ImbangVault.pay` on an open mandate, which pays only that mandate's
+  producer, within its escrowed budget and before its deadline. It cannot move any token itself (v2; see above). The
+  manager can stop it with `close` or by revoking the key.
 - **The demo holds the manager's key on the server**, so a visitor can run it without a wallet, and the manager's
   signature is made automatically. In real use the manager signs the mandate in QoreX (`signArbitrary`, same text and
   format); I have not built or tested that wallet path.

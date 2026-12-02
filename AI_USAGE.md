@@ -36,7 +36,7 @@ Nearly all of it:
 Measured in the session, not assumed: the faucet pays fUSD as a bank coin, so the session wrote a `MsgConvertCoin`
 encoder; a 10,000 fUSD transfer failed on the balance rather than the spending rule, so the session changed the
 poisoned bill to 10 fUSD, re-labelled the first record and kept it ([`evidence/runs/`](evidence/runs/), decision D5);
-and it measured that the rule lets a small fUSD transfer go to any address, which is now in Limits.
+and it measured that a rule listing fUSD lets a small transfer go to any address, then built vault v2, which holds each budget in escrow so the rule lists no token and the chain refuses such transfers (decision D12). After an independent review (a separate agent session that scored the entry against the field), the same session added the 3-hour schedule, the chain-counted panel and the MCP reads (decisions D9 to D12).
 
 ## The model inside the product
 
