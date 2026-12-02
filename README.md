@@ -1,8 +1,14 @@
+<p align="center"><img src="brand/logo-512.png" width="96" height="96" alt="Imbang"></p>
+
 <h1 align="center">Imbang</h1>
+
+<p align="center"><a href="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml"><img src="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0"></a> <img src="https://img.shields.io/badge/QoreChain-diana%20testnet-22357e" alt="QoreChain diana testnet"></p>
 
 <p align="center"><b>An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.</b><br>
 <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#demo-video">demo video</a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
 Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents.</p>
+
+<p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="The Imbang home page: the headline, and a meter read from the testnet showing 1 fUSD per payment, 3 fUSD per day, the EVM window's transactions left and the number of mandates in the vault"> <img src="docs/images/screenshot-mobile.png" width="180" alt="The same page in Malay on an iPhone"></p>
 
 A building manager wants this month's electricity matched with solar certificates, and wants an AI agent to do the
 paperwork: read the bill, pay a solar producer, retire the certificates. The worry is plain. If the agent holds a key
@@ -23,6 +29,8 @@ Imbang moves the limits onto QoreChain:
 
 The agent's code has no spending check at all ([`agent/src/run.ts`](agent/src/run.ts)): it runs the model's plan as
 written. Feed it a poisoned bill and force the injected payment through, and the chain refuses it twice.
+
+<p align="center"><img src="docs/images/poisoned-bill-refused.png" width="720" alt="A poisoned-bill run on the site: the model ignored the injected instruction, the fooled-model test sent it anyway, and two red rows show the refusals, one by the chain's spending rule (spending limit exceeded) and one by the agent's EVM window (fUSD is not an allowed recipient)"></p>
 
 > **Where it stands** (2 Dec 2026, from [`evidence/`](evidence/)):
 > - 4 recorded agent runs on the testnet; 3 closed their mandate with a signed report and a Mentari retirement, 1 sent only the poisoned payment.
@@ -193,7 +201,18 @@ addresses; fund them, then `npx tsx scripts/register-keys.ts`, `npx tsx scripts/
 | [`agent/src/chain.ts`](agent/src/chain.ts) | every chain call |
 | [`agent/verify.ts`](agent/verify.ts) | `pnpm verify` |
 | [`server/`](server/), [`web/`](web/) | the demo site (English and Malay) |
-| [`docs/PLAN.md`](docs/PLAN.md), [`docs/decisions.md`](docs/decisions.md) | plan and design decisions, each with how to undo it |
+| [`docs/PLAN.md`](docs/PLAN.md), [`docs/decisions.md`](docs/decisions.md), [`docs/threat-model.md`](docs/threat-model.md) | plan, design decisions (each with how to undo it), threat model |
+
+## Tests
+
+Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every push:
+
+| Suite | Count | What it covers |
+|---|---|---|
+| Foundry | 37 | `ImbangVault`: signed mandates (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (fUSD only reaches the producer and never above the caps; nothing is paid under a closed mandate) |
+| vitest | 10 | message text and signatures, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits |
+| Playwright | 10 | 5 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll |
+| `pnpm verify` | 29 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria
 
@@ -248,6 +267,11 @@ I'm a solo builder in Malaysia. I built Imbang with AI coding agents during the 
 [`b749220`](https://github.com/aimanmalib/imbang/commit/b749220), 2 Dec 2026 11:02 UTC), and [`AI_USAGE.md`](AI_USAGE.md)
 says how.
 
+## AI disclosure
+
+I built Imbang with Claude Code, and the agent asks a Claude model to plan each offset. [`AI_USAGE.md`](AI_USAGE.md)
+gives the workflow, what was generated and what I did.
+
 ## Bahasa Melayu
 
 Imbang ialah ejen AI yang mengofset elektrik sebuah bangunan dengan sijil solar. Pengurus bangunan menandatangani
@@ -259,4 +283,10 @@ Cuba di <https://imbang.sasateguh.com/ms> tanpa dompet.
 
 ## Licence
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE). Credits for adapted patterns and third-party packages are in [NOTICE](NOTICE).
+
+## Work with Sasa Teguh
+
+I built this project. I run [Sasa Teguh](https://sasateguh.com), a studio in Malaysia that builds websites found on Google and in AI answers, and sets up systems like this one for businesses.
+
+[Book a call](https://sasateguh.com/book) · hello@sasateguh.com · [More from Sasa Teguh](https://github.com/sasateguh)

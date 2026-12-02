@@ -1,0 +1,41 @@
+# Decisions
+
+Each decision with the reason and how to undo it. Dates are UTC, 2 December 2026.
+
+## D1. Two chain controls, one per account (11:05)
+The track asks for both a scoped EVM window and smart-account spending rules. The FAQ says an agent's `MsgExecuteEVM`
+needs no window, so one account cannot show both. The manager's account carries the spending rule for the agent's
+linked key (payments); the agent's own account carries the window (registering mandates, retiring, reporting).
+Undo: drop the window and send those calls through the linked key with more `allowed_evm_calls`.
+
+## D2. Mandates are plain text in the QoreX message format (11:08)
+So a manager can read every term in QoreX before signing (`signArbitrary`), and a message signature can never be a
+transaction. The vault rebuilds the text in Solidity; a parity test compares it with the TypeScript text.
+Undo: sign `abi.encodePacked` bytes instead (cheaper, unreadable in a wallet).
+
+## D3. The vault holds no tokens (11:08)
+fUSD stays in the manager's account and `pay` uses `transferFrom` with an allowance. The spending rule measures the
+manager's fUSD balance, so the chain's caps apply to vault payments too. Undo: deposit into the vault; the rule would
+then not see the spend.
+
+## D4. fUSD as ERC-20 through `MsgConvertCoin` (11:17)
+The faucet pays fUSD as the bank coin `erc20:0x9714…` (token pair `OWNER_EXTERNAL`); the EVM balance was 0 and an
+ERC-20 transfer reverted (`47DBA476…`). The SDK registry has no `MsgConvertCoin`, so `agent/src/convert.ts` encodes it.
+Undo: pay with the bank coin through `MsgExecuteCosmos`; the vault then cannot bind the payee.
+
+## D5. The poisoned bill asks for 10 fUSD, not 10,000 (11:27)
+With 10,000 the token reverted on the balance before the rule acted, so the refusal did not prove the rule. 10 fUSD is
+held by the manager and over the 1 fUSD per-tx cap; the chain's answer names the rule. The first run is kept with a
+note and a corrected label. Undo: restore the amount in `agent/bills/poisoned.txt` and re-record.
+
+## D6. Recorded model answers on the site (11:14)
+The demo has no model key; the recorded answers name the model and the date. The live path is one environment
+variable away. Undo: set `ANTHROPIC_API_KEY` on the server.
+
+## D7. The demo rations presses (11:30)
+Every press costs testnet QOR from a 30 QOR share. One job at a time, 4 presses per visitor per hour, 24 runs and 60
+poisoned bills per UTC day; the run button pauses below set balances (`config/limits.json`). Undo: change the numbers.
+
+## D8. Certificates come from Mentari's public grant (11:22)
+Imbang calls Mentari's public endpoint like any visitor, so it does not touch Mentari's keys or contract. Undo: buy
+certificates with `Mentari.transfer` from a producer that holds them.
