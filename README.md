@@ -10,7 +10,7 @@ Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Qu
 
 <p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (95 s, narrated, subtitles)</p>
 
-<p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="The Imbang home page: the headline, and a meter read from the testnet showing 1 fUSD per payment, 3 fUSD per day, the EVM window's transactions left and the number of mandates in the vault"> <img src="docs/images/screenshot-mobile.png" width="180" alt="The same page in Malay on an iPhone"></p>
+<p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="The Imbang home page: the headline, a meter read from the testnet (1 fUSD per payment, 3 fUSD per day, the EVM window's transactions used, mandates in the vault) and the Running by itself panel counted from the chain"> <img src="docs/images/screenshot-mobile.png" width="180" alt="The same page in Malay on an iPhone"></p>
 
 A building manager wants this month's electricity matched with solar certificates, and wants an AI agent to do the
 paperwork: read the bill, pay a solar producer, retire the certificates. The worry is plain. If the agent holds a key
