@@ -1,0 +1,9 @@
+{
+  "_comment": "Roles of the HD indexes derived from the one phrase in state/accounts.json (never committed). Public addresses only are printed by `pnpm keys`.",
+  "roles": {
+    "0": "manager: the building manager; owns the fUSD budget, signs mandates (ML-DSA-87), links the agent key with spending rules, deploys",
+    "1": "agent: the agent's own account; signs reports (ML-DSA-87), relays the linked key's MsgExecuteEVM, opens a scoped EVM window, holds and retires Mentari certificates",
+    "2": "producer: the simulated solar producer that is paid in fUSD",
+    "3": "attacker: the address a poisoned bill asks the agent to pay"
+  }
+}

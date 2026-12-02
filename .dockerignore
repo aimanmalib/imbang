@@ -1,0 +1,12 @@
+node_modules/
+state/
+.env
+.env.*
+!.env.example
+contracts/out/
+contracts/cache/
+test-results/
+playwright-report/
+dist/
+*.log
+.git/
