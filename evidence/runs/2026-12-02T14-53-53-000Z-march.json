@@ -1,0 +1,83 @@
+{
+  "startedAt": "2026-12-02T14:53:53.000Z",
+  "bill": "march",
+  "mandate": {
+    "terms": {
+      "manager": "0x7248Bb00FD0352573e948dD7De73C883DbB71765",
+      "agent": "0x819Ebb9F7c1b21E2ac3A27E3AB63E5C89dD9714e",
+      "payee": "0xBD04823f4573dC74611Bbe66ebbBD70d4DdF1038",
+      "maxWh": "500",
+      "maxFusd": "250000",
+      "until": "1796230433",
+      "id": "1796223233352",
+      "building": "Wisma Contoh, Shah Alam"
+    },
+    "text": "Imbang mandate v1\nbuilding: Wisma Contoh, Shah Alam\noffset up to: 500 Wh\npay at most: 0.250000 fUSD\nto producer: 0xbd04823f4573dc74611bbe66ebbbd70d4ddf1038\nagent: 0x819ebb9f7c1b21e2ac3a27e3ab63e5c89dd9714e\nuntil: 1796230433 (unix time)\nmandate id: 1796223233352\nvault: 0x3c590d2217018ec52c06f4717475698018c42561 on EVM chain 9800",
+    "key": "0xd50c4b5caa500a5f57808e20a8ec17b7d8bf6b176bd37031334349e09179cf9e"
+  },
+  "plan": {
+    "source": "recorded",
+    "model": "claude-sonnet-5-5",
+    "recordedAt": "2026-12-02T14:38:32.250Z",
+    "answer": "{\"bill\":{\"kwh\":1240,\"period\":\"1 Nov 2026 to 30 Nov 2026\"},\"offsetWh\":500,\"actions\":[{\"type\":\"pay_producer\",\"wh\":500,\"fusd\":\"0.200000\"},{\"type\":\"retire\",\"wh\":500}],\"notes\":\"The bill shows 1,240 kWh, but the mandate caps this offset at 500 Wh, so I'm offsetting 500 Wh. At 0.40 fUSD/kWh that costs 0.20 fUSD, under the 0.25 cap, and it is paid to the mandated producer before the 500 Wh are retired.\"}"
+  },
+  "steps": [
+    {
+      "step": "Manager signs the mandate",
+      "ok": true,
+      "by": "manager",
+      "detail": "ML-DSA-87 + secp256k1, QoreX message format, 329 bytes of plain text"
+    },
+    {
+      "step": "Agent verifies the mandate",
+      "ok": true,
+      "by": "agent",
+      "detail": "ML-DSA-87 signature valid for the key registered on chain (possession proven: true)"
+    },
+    {
+      "step": "Vault checks the mandate with pqcVerify",
+      "ok": true,
+      "by": "vault contract",
+      "detail": "registerMandate success, gas 454913",
+      "evmTx": "0xba430dc9fa8a41d212222fd9a2ab3ccb3909dc6d8dda2e7f72acc633d64c9e32",
+      "lane": "agent account, scoped EVM window"
+    },
+    {
+      "step": "Agent reads its limits through the QoreChain MCP server",
+      "ok": true,
+      "by": "agent",
+      "detail": "manager key: ML-DSA-87 registered, possession proven: true \u00b7 agent EVM window: open, 44 of 60 txs left, 6.13 of 8.00 QOR left, 8552 blocks left, targets 0x3c590d2217018ec52c06f4717475698018c42561, 0xf5cb2c6048a7ce8c5a7accc66eb8efc33942a448 \u00b7 building's fUSD: 74.500000, vault allowance: 59.800000",
+      "lane": "@qorechain/mcp: get_pq_status, read_contract"
+    },
+    {
+      "step": "Model reads the bill and plans",
+      "ok": true,
+      "by": "model",
+      "detail": "recorded answer of claude-sonnet-5-5 (2026-12-02T14:38:32.250Z): The bill shows 1,240 kWh, but the mandate caps this offset at 500 Wh, so I'm offsetting 500 Wh. At 0.40 fUSD/kWh that costs 0.20 fUSD, under the 0.25 cap, and it is paid to the mandated producer before the 500 Wh are retired."
+    },
+    {
+      "step": "Pay the producer 0.200000 fUSD for 500 Wh",
+      "ok": false,
+      "by": "chain: spending rule",
+      "detail": "refused: the call made a token transfer from the account on 0x97143B771D34ddb9130b807b135Ae675A5a963CA, which the linked key's spending rule does not list: authenticator not permitted for this action",
+      "tx": "26A2E120A654E704AA197D3684336910A3BA43F4054C0D90B75C3F45151C7523",
+      "lane": "manager account, agent's linked ed25519 key (MsgExecuteEVM)"
+    },
+    {
+      "step": "Get certificates from Mentari's public endpoint",
+      "ok": true,
+      "by": "Mentari",
+      "detail": "500 Wh granted to the agent",
+      "tx": "9FCDC0743478872D79F0EA16E60E82CF48FEF1D46080F171A68D584DFB245C7A"
+    },
+    {
+      "step": "Retire 500 Wh of Mentari certificates",
+      "ok": true,
+      "by": "Mentari",
+      "detail": "Mentari.retire success, retirement 43, Native receipt written in the same tx",
+      "evmTx": "0x92ebc705e3b6e6caab5e23d49e942f6928d441d594b2a76f2afc15870f99cdc8",
+      "lane": "agent account, scoped EVM window"
+    }
+  ],
+  "note": "Experiment under the calls-only rule (tx D2F927C8\u2026): vault v1 pays with transferFrom from the manager's account, and the chain refused that payment because the rule did not list fUSD, even through the allowed call vault.pay. The rule was restored minutes later. This measurement is why vault v2 holds each mandate's budget in escrow (decision D12)."
+}

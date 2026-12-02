@@ -69,7 +69,7 @@ for (const f of readdirSync(join(ROOT, "evidence/runs")).filter((x) => x.endsWit
     } else if (s.tx && s.by !== "Mentari") {
       const t = await cosmosTx(s.tx);
       const reason = t ? failedReason(t) : "missing";
-      const ruleRefusal = s.by === "chain: spending rule" ? /spending limit exceeded/.test(reason ?? "") : true;
+      const ruleRefusal = s.by === "chain: spending rule" ? /spending limit exceeded|not permitted|does not list/.test(reason ?? "") : true;
       check(`${f}: ${s.step}`, !!t && t.code === 0 && (reason === null) === s.ok && ruleRefusal, reason ?? "executed");
     } else if (!s.ok && s.by === "chain: EVM window") {
       check(`${f}: ${s.step}`, /does not list .* as an allowed recipient/.test(s.detail), "refused at broadcast: no tx exists by design");

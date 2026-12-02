@@ -13,5 +13,14 @@
     "tx": "FF16DBBCB0ED3E6950AFF66AE52CD320BB38FEF5ADF73D897D9E7E402C7B59A4",
     "result": "accepted: the rule caps amounts, not recipients, for an ERC-20 it lists. This is the limit written in the README: a compromised agent key can lose at most 1 fUSD per transaction and 3 fUSD per day",
     "managerFusd": "15600000 -> 15100000"
+  },
+  {
+    "what": "Experiment: the rule rewritten to list no token at all (uqor capped at 1, allowed call vault.pay only); the agent key sends 0.5 fUSD straight to the attacker address",
+    "at": "2026-12-02T14:53Z",
+    "tx": "7BB03EEED90CB15CC883FAAB70EB5324836D39E72A7E92CA58B067E7CE05DF12",
+    "result": "refused: a rule that does not list the token refuses a direct transfer",
+    "reason": "a linked key with a spending rule may call 0x97143B771D34ddb9130b807b135Ae675A5a963CA with data only if the rule lists the call in allowed_evm_calls (or lists the token as \"erc20/0x97143B771D34ddb9130b807b135Ae675A5a963CA\" for a token transfer or approval): authenticator not permitted for this action",
+    "managerFusd": "74500000 -> 74500000",
+    "rule": "D2F927C81FE2EDFC653CD7B672DB1959A019E0DE59FF2AF4BEE383F85E02B4C5"
   }
 ]

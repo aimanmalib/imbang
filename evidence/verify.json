@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-02T14:41:17.043Z",
-  "passed": 31,
+  "at": "2026-12-02T14:55:45.372Z",
+  "passed": 35,
   "failed": 0,
   "checks": [
     {
@@ -52,6 +52,11 @@
       "what": "probe: The same key sends 0.5 fUSD straight to the attacker address: inside t…",
       "ok": true,
       "detail": "executed"
+    },
+    {
+      "what": "probe: Experiment: the rule rewritten to list no token at all (uqor capped at…",
+      "ok": true,
+      "detail": "a linked key with a spending rule may call 0x97143B771D34ddb9130b807b135Ae675A5a963CA with data only if the rule lists the call in allowed_evm_calls (or lists the token as \"erc20/0x97143B771D34ddb9130b807b135Ae675A5a963CA\" for a token transfer or approval): authenticator not permitted for this action"
     },
     {
       "what": "2026-12-02T11-23-33-000Z-march.json: Vault checks the mandate with pqcVerify",
@@ -157,6 +162,21 @@
       "what": "2026-12-02T14-39-38-000Z-poisoned-forced-attack-only.json: Same transfer from the agent's own account",
       "ok": true,
       "detail": "refused at broadcast: no tx exists by design"
+    },
+    {
+      "what": "2026-12-02T14-53-53-000Z-march.json: Vault checks the mandate with pqcVerify",
+      "ok": true,
+      "detail": "0xba430dc9fa8a41d212222fd9a2ab3ccb3909dc6d8dda2e7f72acc633d64c9e32"
+    },
+    {
+      "what": "2026-12-02T14-53-53-000Z-march.json: Pay the producer 0.200000 fUSD for 500 Wh",
+      "ok": true,
+      "detail": "the call made a token transfer from the account on 0x97143B771D34ddb9130b807b135Ae675A5a963CA, which the linked key's spending rule does not list: authenticator not permitted for this action"
+    },
+    {
+      "what": "2026-12-02T14-53-53-000Z-march.json: Retire 500 Wh of Mentari certificates",
+      "ok": true,
+      "detail": "0x92ebc705e3b6e6caab5e23d49e942f6928d441d594b2a76f2afc15870f99cdc8"
     }
   ]
 }
