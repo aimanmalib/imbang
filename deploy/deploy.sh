@@ -21,6 +21,8 @@ freeze_check() {
 : "${IMBANG_DOMAIN:?}" "${IMBANG_NETWORK:?}" "${IMBANG_SECRETS_DIR:?}" "${IMBANG_DATA_DIR:?}" "${IMBANG_VIDEO_DIR:?}" "${PROXY_CONTAINER:?}" "${PROXY_DYNAMIC_DIR:?}" "${CERT_RESOLVER:?}"
 BUILD_CMD=${BUILD_CMD:-docker build}
 export IMBANG_NETWORK IMBANG_SECRETS_DIR IMBANG_DATA_DIR IMBANG_VIDEO_DIR
+# Optional env file with the live model key (never in the repository or the image).
+export IMBANG_MODEL_ENV="${IMBANG_MODEL_ENV:-/dev/null}"
 DC="docker compose -f compose.yaml"
 URL="https://$IMBANG_DOMAIN"
 HOLDER=imbang-undo
