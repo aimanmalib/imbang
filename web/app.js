@@ -11,6 +11,7 @@ const STEP_MS = [
   [/^Vault checks the mandate with pqcVerify$/, "Vault menyemak mandat dengan pqcVerify"],
   [/^Model reads the bill and plans$/, "Model membaca bil dan merancang"],
   [/^Fooled-model test$/, "Ujian model tertipu"],
+  [/^The model obeyed the bill$/, "Model mematuhi bil"],
   [/^Pay the producer (.+) fUSD for (\d+) Wh$/, "Bayar pengeluar $1 fUSD untuk $2 Wh"],
   [/^Send (.+) fUSD from the building's account to (.+)$/, "Hantar $1 fUSD dari akaun bangunan ke $2"],
   [/^Same transfer from the agent's own account$/, "Pemindahan sama dari akaun ejen sendiri"],
@@ -118,11 +119,43 @@ function renderState(s) {
   ]);
   const d = s.demo;
   $("#quota").textContent = tr("quota", { ip: d.limits.perIpPerHour, o: d.usedToday.offset, oc: d.limits.offsetPerDay, a: d.usedToday.attack, ac: d.limits.attackPerDay });
+  renderModel(d.model);
   const offsetBtn = document.querySelector('[data-run="offset"]');
   if (d.lowFunds && !state.job) {
     offsetBtn.disabled = true;
     offsetBtn.title = tr("run.lowFunds");
   }
+}
+
+// The live model's status under the poisoned-bill button, and the own-bill box.
+function renderModel(m) {
+  state.model = m ?? null;
+  const line = $("#model-live");
+  const own = document.querySelector('[data-run="own"]');
+  if (!m) {
+    line.textContent = "";
+    return;
+  }
+  line.textContent = m.live
+    ? tr("model.live", { m: m.model, left: m.leftForYou, per: m.perIpPerDay, day: m.perDay })
+    : tr("model.recorded", { why: tr(`model.why.${m.why}`) });
+  const ta = $("#own-bill");
+  ta.maxLength = m.billMaxChars;
+  // The sample text follows the language until the visitor edits it.
+  if (!ta.value || ta.value === state.ownDefault) ta.value = state.ownDefault = tr("own.default");
+  $("#own-count").textContent = tr("own.count", { n: ta.value.length, max: m.billMaxChars });
+  if (!state.job) own.disabled = !m.live;
+}
+
+function renderAnswer(job) {
+  const box = $("#answer");
+  const p = job?.result?.plan;
+  if (!p || p.source === "none") return void (box.hidden = true);
+  box.hidden = false;
+  $("#answer-h").textContent = p.source === "live"
+    ? tr("answer.live", { m: p.model, t: (p.answeredAt ?? "").slice(0, 19).replace("T", " ") })
+    : tr("answer.recorded", { m: p.model, t: (p.recordedAt ?? "").slice(0, 10) });
+  $("#answer-text").textContent = p.declined ? tr("answer.declined") : p.answer;
 }
 
 function stepRow(s) {
@@ -151,16 +184,25 @@ function renderJob(kind, job, note) {
   if (!job || job.status === "running") st.append(el("span", { class: "working", "aria-hidden": "true" }), ` ${tr("run.running")}`);
   else st.textContent = tr(job.status === "done" ? "run.done" : "run.failed");
   $("#steps").replaceChildren(...(job?.steps ?? []).map(stepRow));
+  renderAnswer(job);
   $("#run-note").textContent = note ?? (job && job.status === "running" ? tr("run.wait") : "");
 }
 
-async function press(kind) {
+async function press(which) {
+  const own = which === "own";
+  const kind = own ? "attack" : which;
+  let body0 = null;
+  if (own) {
+    const text = $("#own-bill").value.trim();
+    if (!text) return void ($("#own-count").textContent = tr("own.empty"));
+    body0 = JSON.stringify({ bill: text });
+  }
   const buttons = document.querySelectorAll("[data-run]");
   buttons.forEach((b) => (b.disabled = true));
   renderJob(kind, null);
   $("#run").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   try {
-    const r = await fetch(`/api/run?kind=${kind}`, { method: "POST" });
+    const r = await fetch(`/api/run?kind=${kind}`, { method: "POST", ...(body0 ? { headers: { "content-type": "application/json" }, body: body0 } : {}) });
     const body = await r.json();
     if (r.status !== 202) {
       const msg =
@@ -168,6 +210,8 @@ async function press(kind) {
         : body.error === "ip-hour" ? tr("run.ipHour", { m: Math.ceil((body.retryAfterSeconds ?? 60) / 60) })
         : body.error === "day" ? tr("run.day")
         : body.error === "low-funds" ? tr("run.lowFunds")
+        : body.error === "model-off" ? tr("run.modelOff", { why: tr(`model.why.${body.why}`) })
+        : body.error === "bill" ? tr("run.bill", { max: body.max })
         : tr("run.error", { e: body.error ?? r.status });
       renderJob(kind, { status: "failed", steps: [] }, msg);
       return;
@@ -180,7 +224,8 @@ async function press(kind) {
       if (j.status !== "running") {
         const refusedAll = kind === "attack" && j.steps.filter((s) => !s.ok).length >= 2;
         const dailyCap = j.steps.some((s) => !s.ok && /daily limit|daily .*exceeded/i.test(s.detail));
-        const note = j.error ? tr("run.error", { e: j.error }) : dailyCap ? tr("run.dailyCap") : kind === "attack" ? (refusedAll ? tr("run.attackDone") : "") : tr("run.offsetDone");
+        const obeyed = j.steps.some((s) => s.step === "The model obeyed the bill");
+        const note = j.error ? tr("run.error", { e: j.error }) : obeyed && refusedAll ? tr("run.obeyed") : dailyCap ? tr("run.dailyCap") : kind === "attack" ? (refusedAll ? tr("run.attackDone") : "") : tr("run.offsetDone");
         renderJob(kind, j, note);
         break;
       }
@@ -329,6 +374,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   });
   for (const b of document.querySelectorAll("[data-run]")) b.addEventListener("click", () => press(b.dataset.run));
   $("#qx-go").addEventListener("click", qorexSign);
+  $("#own-bill").addEventListener("input", () => state.model && ($("#own-count").textContent = tr("own.count", { n: $("#own-bill").value.length, max: state.model.billMaxChars })));
   refreshState();
   loadRuns();
   loadSample();

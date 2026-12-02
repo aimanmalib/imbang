@@ -168,3 +168,14 @@ h3 { font-size: 18px; margin: 0 0 8px; line-height: 1.3; }
 @media (max-width: 900px) { .auto-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .auto-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .qx { margin-top: 16px; } .qx .doc { margin-top: 12px; }
+
+/* Live model: status line, own-bill box, the model's answer under the steps. */
+.model-live { margin: 10px 0 0; }
+.own { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.own summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
+.own label { display: block; margin: 6px 0; }
+.own textarea { width: 100%; max-width: 100%; box-sizing: border-box; font: 14px/1.45 var(--mono); padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; resize: vertical; }
+.own-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 8px; }
+.answer { margin-top: 14px; }
+.answer h4 { margin: 0 0 6px; font-size: 14px; }
+.answer .doc { max-height: 260px; }

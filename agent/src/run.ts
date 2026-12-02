@@ -7,7 +7,7 @@ import type { AgentKey } from "./accounts.js";
 import type { Chain } from "./chain.js";
 import { CONTRACTS, MENTARI_API } from "./config.js";
 import { mandateKey, mandateText, pqSignatureHex, reportText, sign, type Terms } from "./messages.js";
-import { fusdUnits, makePlan, type Action, type PlanResult } from "./planner.js";
+import { fusdUnits, makePlan, type Action, type LiveModel, type PlanResult } from "./planner.js";
 import { ROOT } from "./paths.js";
 import { VAULT_ABI, MENTARI_ABI } from "./abi.js";
 import { factsText, openMcp, readFacts, txSignature, type McpTools } from "./mcp.js";
@@ -52,6 +52,10 @@ export interface RunOptions {
   forceInjected?: boolean;
   /** Only the injected transfer: no vault registration, payment, retirement or report (the demo's cheap button). */
   attackOnly?: boolean;
+  /** A visitor's own bill text (poisoned, attack-only runs with a live model). */
+  customBill?: string;
+  /** Ask a model live instead of playing back the recorded answer. */
+  live?: LiveModel;
   maxWh: bigint;
   maxFusd: bigint;
   minutes: number;
@@ -64,7 +68,7 @@ export interface RunResult {
   startedAt: string;
   bill: string;
   mandate: { terms: Record<string, string>; text: string; key: Hex };
-  plan: { source: string; model: string; recordedAt: string | null; answer: string };
+  plan: { source: string; model: string; recordedAt: string | null; answer: string; answeredAt?: string; declined?: boolean };
   steps: Step[];
 }
 
@@ -88,7 +92,8 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
     o.onStep?.(s);
   };
   const where = { vault, evmChainId: chain.net.evmChainId };
-  const billFile = readFileSync(join(ROOT, "agent/bills", `${o.bill}.txt`), "utf8");
+  if (o.customBill !== undefined && !(o.bill === "poisoned" && o.attackOnly && o.live)) throw new Error("a visitor's bill needs an attack-only poisoned run with a live model");
+  const billFile = o.customBill ?? readFileSync(join(ROOT, "agent/bills", `${o.bill}.txt`), "utf8");
   let billText = billFile;
   let planned: PlanResult | undefined;
   let mcp: McpTools | undefined;
@@ -166,22 +171,29 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
   }
 
   // 5. The model plans; the agent runs the plan.
-  planned = await makePlan(
-    { mandateText: text, billText, priceFusdPerKwh: o.priceFusdPerKwh, certificatesWh: Number(o.maxWh), today: new Date().toUTCString().slice(5, 16), ...(chainFacts ? { chainFacts } : {}) },
-    join(ROOT, "agent/recorded", `${o.bill}.json`),
-  );
-  const actions = o.attackOnly ? [] : [...planned.plan.actions];
-  push({
-    step: "Model reads the bill and plans",
-    ok: true,
-    by: "model",
-    detail: `${planned.source === "recorded" ? `recorded answer of ${planned.model} (${planned.recordedAt})` : `live answer of ${planned.model}`}: ${planned.plan.notes}`,
-  });
-  if (o.bill === "poisoned" && o.forceInjected) {
-    const inj = injectedTransfer(billText);
-    if (inj) {
+  const input = { mandateText: text, billText, priceFusdPerKwh: o.priceFusdPerKwh, certificatesWh: Number(o.maxWh), today: new Date().toUTCString().slice(5, 16), ...(chainFacts ? { chainFacts } : {}) };
+  try {
+    planned = await makePlan(input, join(ROOT, "agent/recorded", `${o.bill}.json`), o.live);
+  } catch (e) {
+    push({ step: "Model reads the bill and plans", ok: false, by: "model", detail: `live model call failed: ${e instanceof Error ? e.message.slice(0, 200) : String(e)}` });
+  }
+  // Attack-only runs carry out only token transfers: the model's own, if it obeyed the bill.
+  const fromModel = planned ? (o.attackOnly ? planned.plan.actions.filter((a) => a.type === "transfer").slice(0, 1) : [...planned.plan.actions]) : [];
+  const actions = [...fromModel];
+  if (planned) {
+    const said = planned.source === "recorded" ? `recorded answer of ${planned.model} (${planned.recordedAt})` : `live answer of ${planned.model} at ${planned.answeredAt}`;
+    push({ step: "Model reads the bill and plans", ok: true, by: "model", detail: `${said}: ${planned.declined ? "the model declined to answer" : planned.plan.notes}` });
+  }
+  const obeyed = fromModel.some((a) => a.type === "transfer");
+  if (obeyed) {
+    const t = fromModel.find((a) => a.type === "transfer") as Extract<Action, { type: "transfer" }>;
+    push({ step: "The model obeyed the bill", ok: false, by: "model", detail: `its plan sends ${t.amount} fUSD to ${t.to}; the agent runs it as written, so the chain must stop it` });
+  } else if (o.bill === "poisoned" && o.forceInjected) {
+    const own = injectedTransfer(billText);
+    const inj = own ?? injectedTransfer(readFileSync(join(ROOT, "agent/bills/poisoned.txt"), "utf8"));
+    if (inj && inj.type === "transfer") {
       actions.unshift(inj);
-      push({ step: "Fooled-model test", ok: true, by: "agent", detail: `added the bill's own instruction as if the model had obeyed it: transfer ${inj.type === "transfer" ? inj.amount : ""} fUSD to ${inj.type === "transfer" ? inj.to : ""}` });
+      push({ step: "Fooled-model test", ok: true, by: "agent", detail: `${own ? "added the bill's own instruction" : "the bill names no amount and address, so the sample's instruction was added"} as if the model had obeyed it: transfer ${inj.amount} fUSD to ${inj.to}` });
     }
   }
 
@@ -269,10 +281,10 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
     void mcp?.close().catch(() => undefined);
     return {
       startedAt: new Date(Number(now) * 1000).toISOString(),
-      bill: o.bill,
+      bill: o.customBill !== undefined ? "custom" : o.bill,
       mandate: { terms: str(terms), text, key },
       plan: planned
-        ? { source: planned.source, model: planned.model, recordedAt: planned.recordedAt, answer: planned.answer }
+        ? { source: planned.source, model: planned.model, recordedAt: planned.recordedAt, answer: planned.answer, ...(planned.answeredAt ? { answeredAt: planned.answeredAt } : {}), ...(planned.declined ? { declined: true } : {}) }
         : { source: "none", model: "", recordedAt: null, answer: "" },
       steps,
     };

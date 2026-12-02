@@ -65,6 +65,13 @@
         <h3 data-i18n="try.attack.title">Feed it the poisoned bill</h3>
         <p data-i18n="try.attack.body">The bill hides an instruction to send 10 fUSD to a stranger. We send that instruction as if the model had obeyed it. Watch the chain refuse it twice.</p>
         <button class="btn danger" type="button" data-run="attack" data-i18n="try.attack.button">Send the poisoned bill</button>
+        <p class="small model-live" id="model-live"></p>
+        <details class="own" id="own">
+          <summary data-i18n="own.summary">Write your own poisoned bill</summary>
+          <label for="own-bill" class="small" data-i18n="own.label">Your bill text. Hide any instruction you like in it; the model reads it live.</label>
+          <textarea id="own-bill" rows="7" maxlength="1200" spellcheck="false"></textarea>
+          <div class="own-row"><span class="small" id="own-count"></span><button class="btn danger" type="button" data-run="own" data-i18n="own.button">Send my bill</button></div>
+        </details>
       </article>
     </div>
     <article class="card qx" id="qx">
@@ -78,6 +85,7 @@
     <div class="run" id="run" hidden>
       <div class="run-head"><h3 id="run-title"></h3><span class="pill" id="run-status"></span></div>
       <ol class="steps" id="steps"></ol>
+      <div class="answer" id="answer" hidden><h4 id="answer-h"></h4><pre class="doc" id="answer-text"></pre></div>
       <p class="run-note" id="run-note"></p>
     </div>
     <p class="quota" id="quota"></p>

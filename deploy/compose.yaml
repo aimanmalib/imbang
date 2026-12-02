@@ -7,6 +7,11 @@ services:
     restart: unless-stopped
     environment:
       TZ: UTC
+    # The live model's key (ANTHROPIC_API_KEY): a file outside the repository, read by compose, never in the image.
+    # Missing = the site plays back the recorded model answers.
+    env_file:
+      - path: ${IMBANG_MODEL_ENV:-/dev/null}
+        required: false
     volumes:
       - ${IMBANG_SECRETS_DIR:?set IMBANG_SECRETS_DIR in deploy/hos.env}:/run/imbang:ro
       - ${IMBANG_DATA_DIR:?set IMBANG_DATA_DIR in deploy/hos.env}:/data

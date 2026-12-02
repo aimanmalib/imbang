@@ -33,5 +33,14 @@
     "everyMinutes": 180,
     "until": "2026-12-16T23:59:00Z"
   },
-  "statsCacheSeconds": 600
+  "statsCacheSeconds": 600,
+  "model": {
+    "_comment": "Live model on the site (the poisoned-bill button and 'write your own bill'). The key comes from the deploy env (ANTHROPIC_API_KEY), never from the repo. Off, no key or allowance used up = the recorded answer is played back. Sonnet 5.5 at low effort: about 900 tokens in and 400 out per answer, about 0.6 US cents.",
+    "enabled": true,
+    "model": "claude-sonnet-5-5",
+    "maxTokens": 1500,
+    "perIpPerDay": 3,
+    "perDay": 40,
+    "billMaxChars": 1200
+  }
 }

@@ -17,6 +17,8 @@ import { Jobs, isRefusal, type Kind } from "./jobs.js";
 import { readState, type ChainState } from "./state.js";
 import { readStats, type ChainStats } from "./stats.js";
 import { check as qorexCheck, offer as qorexOffer } from "./qorex.js";
+import { ModelBudget, cleanBill, type ModelLimits } from "./model.js";
+import type { LiveModel } from "../agent/src/planner.js";
 
 // IMBANG_LIMITS: another limits file (local tests run with the schedule off).
 const limits = JSON.parse(readFileSync(process.env.IMBANG_LIMITS ?? join(ROOT, "config/limits.json"), "utf8"));
@@ -36,6 +38,11 @@ const parts = secrets
     })()
   : null;
 const jobs = new Jobs(limits);
+// The live model: its key comes only from the deploy env; config/limits.json `model` is the switch and the allowance.
+const MODEL_KEY = process.env.ANTHROPIC_API_KEY ?? "";
+const modelLimits: ModelLimits = limits.model ?? { enabled: false, model: "", maxTokens: 0, perIpPerDay: 0, perDay: 0, billMaxChars: 0 };
+const budget = new ModelBudget(modelLimits, MODEL_KEY.length > 0);
+const liveModel = (): LiveModel => ({ apiKey: MODEL_KEY, model: modelLimits.model, maxTokens: modelLimits.maxTokens });
 mkdirSync(join(DATA, "live"), { recursive: true });
 
 let cached: { at: number; state: ChainState } | null = null;
@@ -70,7 +77,7 @@ async function ensureWindow(): Promise<string | null> {
   return r.code === 0 ? r.hash : null;
 }
 
-async function runJob(kind: Kind, job: ReturnType<Jobs["start"]> | null) {
+async function runJob(kind: Kind, job: ReturnType<Jobs["start"]> | null, extra: { live?: LiveModel; customBill?: string } = {}) {
   if (!job || isRefusal(job)) return;
   try {
     if (kind === "offset") {
@@ -82,6 +89,7 @@ async function runJob(kind: Kind, job: ReturnType<Jobs["start"]> | null) {
       bill: kind === "offset" ? "march" : "poisoned",
       forceInjected: kind === "attack",
       attackOnly: kind === "attack",
+      ...extra,
       maxWh: BigInt(m.maxWh),
       maxFusd: BigInt(m.maxFusd),
       minutes: m.minutes,
@@ -89,7 +97,7 @@ async function runJob(kind: Kind, job: ReturnType<Jobs["start"]> | null) {
       priceFusdPerKwh: m.priceFusdPerKwh,
       onStep: (s) => job.steps.push(s),
     });
-    writeFileSync(join(DATA, "live", `${result.startedAt.replace(/[:.]/g, "-")}-${kind}.json`), JSON.stringify({ kind, scheduled: !!job.scheduled, ...result }, null, 2) + "\n");
+    writeFileSync(join(DATA, "live", `${result.startedAt.replace(/[:.]/g, "-")}-${kind}.json`), JSON.stringify({ kind, scheduled: !!job.scheduled, ...(extra.customBill !== undefined ? { visitorBill: extra.customBill } : {}), ...result }, null, 2) + "\n");
     jobs.finish(job, { result });
   } catch (e) {
     jobs.finish(job, { error: e instanceof Error ? e.message.slice(0, 400) : String(e) });
@@ -198,7 +206,7 @@ const server = createServer(async (req, res) => {
     if (path === "/healthz") return send(res, 200, { ok: true, keys: !!parts });
     if (path === "/api/state" && req.method === "GET") {
       const s = await state();
-      return send(res, 200, { ...s, demo: { busy: jobs.busy(), usedToday: jobs.usedToday(), limits: { perIpPerHour: limits.perIpPerHour, offsetPerDay: limits.offsetPerDay, attackPerDay: limits.attackPerDay }, lowFunds: lowFunds(s) } });
+      return send(res, 200, { ...s, demo: { busy: jobs.busy(), usedToday: jobs.usedToday(), limits: { perIpPerHour: limits.perIpPerHour, offsetPerDay: limits.offsetPerDay, attackPerDay: limits.attackPerDay }, lowFunds: lowFunds(s), model: budget.info(clientIp(req)) } });
     }
     if (path === "/api/stats" && req.method === "GET") {
       if (!parts) return send(res, 503, { error: "no-keys" });
@@ -244,10 +252,28 @@ const server = createServer(async (req, res) => {
       if (kind !== "offset" && kind !== "attack") return send(res, 400, { error: "kind must be offset or attack" });
       const low = lowFunds(await state(true), kind);
       if (low) return send(res, 503, { error: "low-funds", which: low });
-      const job = jobs.start(kind, clientIp(req));
+      const ip = clientIp(req);
+      // Poisoned bill: a live model answer when the switch, the key and the allowance allow; the visitor's own bill
+      // needs one. Otherwise the recorded answer is played back.
+      let customBill: string | undefined;
+      let wantLive = false;
+      if (kind === "attack") {
+        const raw = await readBody(req, 16_000);
+        const body = raw ? (JSON.parse(raw) as { bill?: unknown }) : {};
+        if (body.bill !== undefined) {
+          const b = cleanBill(body.bill, modelLimits.billMaxChars);
+          if (b === null) return send(res, 400, { error: "bill", max: modelLimits.billMaxChars });
+          const off = budget.why(ip);
+          if (off) return send(res, 503, { error: "model-off", why: off });
+          customBill = b;
+        }
+        wantLive = !budget.why(ip);
+      }
+      const job = jobs.start(kind, ip);
       if (isRefusal(job)) return send(res, 429, { error: job.reason, retryAfterSeconds: job.retryAfterSeconds }, { "retry-after": String(job.retryAfterSeconds) });
-      void runJob(kind, job);
-      return send(res, 202, { id: job.id });
+      const live = wantLive && budget.take(ip) ? liveModel() : undefined;
+      void runJob(kind, job, { ...(live ? { live } : {}), ...(customBill !== undefined && live ? { customBill } : {}) });
+      return send(res, 202, { id: job.id, live: !!live });
     }
     const jm = /^\/api\/job\/([0-9a-f-]{36})$/.exec(path);
     if (jm && req.method === "GET") {

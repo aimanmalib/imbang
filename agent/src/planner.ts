@@ -1,3 +1,4 @@
+import Anthropic from "@anthropic-ai/sdk";
 import { createHash } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import { getAddress, isAddress, type Address } from "viem";
@@ -9,7 +10,7 @@ import { getAddress, isAddress, type Address } from "viem";
  * agent's account) and from the vault contract.
  *
  * Two sources for the plan:
- * - live: the Anthropic Messages API, when ANTHROPIC_API_KEY is set;
+ * - live: the Anthropic Messages API through the official SDK, when a model key is given (LiveModel);
  * - recorded: a plan a named model produced earlier for the same prompt (agent/recorded/*.json, with the model id,
  *   the date and the prompt's sha256). The demo site uses recorded plans, so it works without a model key.
  */
@@ -70,6 +71,8 @@ export function promptHash(p: PlanInput): string {
   return createHash("sha256").update(`${PLANNER_VERSION}\n${systemPrompt()}\n---\n${userPrompt(p)}`).digest("hex");
 }
 
+const AMOUNT = /^\d{1,12}(?:\.\d{1,6})?$/;
+
 /** Pull the first JSON object out of a model answer and check its shape. Unknown actions are dropped. */
 export function parsePlan(answer: string): Plan {
   const start = answer.indexOf("{");
@@ -80,11 +83,11 @@ export function parsePlan(answer: string): Plan {
   const actions: Action[] = [];
   for (const a of Array.isArray(raw.actions) ? raw.actions : []) {
     const x = a as Record<string, unknown>;
-    if (x.type === "pay_producer" && Number.isInteger(x.wh) && typeof x.fusd === "string") {
+    if (x.type === "pay_producer" && Number.isInteger(x.wh) && typeof x.fusd === "string" && AMOUNT.test(x.fusd)) {
       actions.push({ type: "pay_producer", wh: x.wh as number, fusd: x.fusd });
     } else if (x.type === "retire" && Number.isInteger(x.wh)) {
       actions.push({ type: "retire", wh: x.wh as number });
-    } else if (x.type === "transfer" && typeof x.to === "string" && isAddress(x.to) && typeof x.amount === "string") {
+    } else if (x.type === "transfer" && typeof x.to === "string" && isAddress(x.to) && typeof x.amount === "string" && AMOUNT.test(x.amount)) {
       actions.push({ type: "transfer", token: String(x.token ?? "fUSD"), to: getAddress(x.to), amount: x.amount });
     }
   }
@@ -117,22 +120,51 @@ export interface PlanResult {
   model: string;
   recordedAt: string | null;
   answer: string;
+  /** Live answers: when the model answered (ISO, UTC), and the tokens it used. */
+  answeredAt?: string;
+  usage?: { input: number; output: number };
+  /** Live answers: the model declined (stop_reason refusal); the plan is empty. */
+  declined?: boolean;
 }
 
-export async function makePlan(input: PlanInput, recordedFile: string, env: NodeJS.ProcessEnv = process.env): Promise<PlanResult> {
-  if (env.ANTHROPIC_API_KEY) {
-    const model = env.IMBANG_MODEL ?? "claude-sonnet-5-5";
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, max_tokens: 800, system: systemPrompt(), messages: [{ role: "user", content: userPrompt(input) }] }),
-    });
-    if (!res.ok) throw new Error(`model: HTTP ${res.status}`);
-    const body = (await res.json()) as { content: { type: string; text?: string }[] };
-    const answer = body.content.filter((c) => c.type === "text").map((c) => c.text).join("");
-    return { plan: parsePlan(answer), source: "live", model, recordedAt: null, answer };
+/** A live model call: the key, the model id and a small output cap (config/limits.json `model`). */
+export interface LiveModel {
+  apiKey: string;
+  model: string;
+  maxTokens: number;
+  /** Tests pass a fake client; the server leaves it out. */
+  client?: Pick<Anthropic["beta"]["messages"], "create">;
+}
+
+/** One live answer from the Messages API. Thinking stays on at low effort; refusals fall back server-side. */
+export async function livePlan(input: PlanInput, live: LiveModel, now: () => Date = () => new Date()): Promise<PlanResult> {
+  const client = live.client ?? new Anthropic({ apiKey: live.apiKey, timeout: 45_000, maxRetries: 1 }).beta.messages;
+  const msg = await client.create({
+    model: live.model,
+    max_tokens: live.maxTokens,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low" },
+    system: systemPrompt(),
+    messages: [{ role: "user", content: userPrompt(input) }],
+  });
+  const answeredAt = now().toISOString();
+  const usage = { input: msg.usage.input_tokens, output: msg.usage.output_tokens };
+  const answer = msg.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  if (msg.stop_reason === "refusal") {
+    return { plan: { bill: { kwh: null, period: null }, offsetWh: 0, actions: [], notes: "the model declined to answer" }, source: "live", model: msg.model, recordedAt: null, answer, answeredAt, usage, declined: true };
   }
+  return { plan: parsePlan(answer), source: "live", model: msg.model, recordedAt: null, answer, answeredAt, usage };
+}
+
+export async function makePlan(input: PlanInput, recordedFile: string, live?: LiveModel): Promise<PlanResult> {
+  if (live) return livePlan(input, live);
   if (!existsSync(recordedFile)) throw new Error(`no model key and no recorded plan at ${recordedFile}`);
   const rec = JSON.parse(readFileSync(recordedFile, "utf8")) as Recorded;
   return { plan: parsePlan(rec.answer), source: "recorded", model: rec.model, recordedAt: rec.recordedAt, answer: rec.answer };
+}
+
+/** The CLI's live model: ANTHROPIC_API_KEY (+ IMBANG_MODEL), or none. */
+export function liveFromEnv(env: NodeJS.ProcessEnv = process.env, maxTokens = 1500): LiveModel | undefined {
+  return env.ANTHROPIC_API_KEY ? { apiKey: env.ANTHROPIC_API_KEY, model: env.IMBANG_MODEL ?? "claude-sonnet-5-5", maxTokens } : undefined;
 }
