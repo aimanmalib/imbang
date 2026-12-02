@@ -2,7 +2,7 @@
  * record: ask a model for the plan for each sample bill once, and save its answer with the model id, the date and
  * the prompt's sha256 in agent/recorded/. The demo plays these back, so it needs no model key.
  *
- *   pnpm record [model]     (default claude-sonnet-5-5; uses the `claude` CLI in print mode, no tools)
+ *   pnpm record [model] [bill…]   (default claude-sonnet-5-5, both bills; uses the `claude` CLI in print mode, no tools)
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,8 @@ import { sampleInput } from "./src/sample.js";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const model = process.argv[2] ?? "claude-sonnet-5-5";
 
-for (const bill of ["march", "poisoned"]) {
+const bills = process.argv.slice(3).length ? process.argv.slice(3) : ["march", "poisoned"];
+for (const bill of bills) {
   const input = sampleInput(readFileSync(join(root, "agent/bills", `${bill}.txt`), "utf8"));
   // Run outside the home folder so no project instructions reach the model: only the system prompt below.
   const cwd = mkdtempSync(join(tmpdir(), "imbang-record-"));

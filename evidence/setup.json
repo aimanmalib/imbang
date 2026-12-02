@@ -1,0 +1,57 @@
+[
+  {
+    "step": "agent opens scoped EVM window",
+    "at": "2026-12-02T11:21:07.146Z",
+    "tx": "F116181E52C9BF991062D6CF0D9564F555C86D45D65041F5A60FE5BA606FAD0C",
+    "stage": "block",
+    "code": 0,
+    "height": 11143719,
+    "targets": [
+      "0x3C590d2217018eC52c06f4717475698018C42561",
+      "0xF5cb2c6048a7CE8c5A7ACcc66eB8efc33942a448"
+    ],
+    "maxTxs": 60,
+    "maxValueUqor": "8000000",
+    "blocks": 17280
+  },
+  {
+    "step": "manager approves the vault for fUSD (MsgCrossVMCall, no window)",
+    "at": "2026-12-02T11:21:10.589Z",
+    "tx": "2ACA8457B981AAE7899518D7DECB1DE377BDC699D08889DD6E808EA156439B62",
+    "stage": "block",
+    "code": 0,
+    "height": 11143721,
+    "amount": "10000000"
+  },
+  {
+    "step": "manager links the agent's ed25519 key with the spending rule",
+    "at": "2026-12-02T11:21:32.674Z",
+    "tx": "ADA5EDFFD832994159460EF3DAA460EBE11E262925C01866282C81D6B22C584B",
+    "stage": "block",
+    "code": 0,
+    "height": 11143736,
+    "rule": {
+      "id": "imbang-agent",
+      "enabled": true,
+      "perTxLimit": "0",
+      "dailyLimit": "0",
+      "allowedDenoms": [
+        "erc20/0x97143B771D34ddb9130b807b135Ae675A5a963CA"
+      ],
+      "denomLimits": [
+        {
+          "denom": "erc20/0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+          "perTxLimit": "1000000",
+          "dailyLimit": "3000000"
+        }
+      ],
+      "allowedEvmCalls": [
+        "0x3c590d2217018ec52c06f4717475698018c42561/0xa649f57e"
+      ]
+    },
+    "permissions": [
+      "evm"
+    ],
+    "expiryUnix": "1796815288"
+  }
+]

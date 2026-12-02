@@ -12,7 +12,9 @@
     "test": "vitest run",
     "test:contracts": "cd contracts && forge test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "record": "tsx agent/record.ts"
+    "record": "tsx agent/record.ts",
+    "setup": "tsx agent/setup.ts",
+    "run-agent": "tsx agent/run.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",

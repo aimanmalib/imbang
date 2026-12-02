@@ -14,5 +14,36 @@
     "mentari": "0xF5cb2c6048a7CE8c5A7ACcc66eB8efc33942a448",
     "vault": "0x3c590d2217018ec52c06f4717475698018c42561"
   },
-  "mentariApi": "https://mentari.sasateguh.com"
+  "mentariApi": "https://mentari.sasateguh.com",
+  "agentWindow": {
+    "_comment": "The agent account's own EVM window (MsgOpenEVMWindow). targets = contract names in `contracts`. maxValueUqor bounds value plus fees of every EVM tx in the window. blocks: ~5 s each; 17280 is the chain maximum (about 24 h).",
+    "blocks": 17280,
+    "maxTxs": 60,
+    "maxValueUqor": "8000000",
+    "targets": [
+      "vault",
+      "mentari"
+    ]
+  },
+  "spendingRule": {
+    "_comment": "The rule the manager's account carries for the agent's linked ed25519 key (MsgUpdateSpendingRules + MsgRegisterAuthenticator). fUSD amounts in base units (6 decimals). allowedEvmCalls = vault.pay only.",
+    "id": "imbang-agent",
+    "permissions": [
+      "evm"
+    ],
+    "expiryDays": 7,
+    "fusdPerTx": "1000000",
+    "fusdDaily": "3000000",
+    "allowedCalls": [
+      {
+        "contract": "vault",
+        "selector": "0xa649f57e",
+        "function": "pay(bytes32,uint64,uint64)"
+      }
+    ]
+  },
+  "approveFusd": {
+    "_comment": "fUSD allowance the manager gives the vault (transferFrom in pay). The spending rule and each mandate cap the real spend.",
+    "amount": "10000000"
+  }
 }

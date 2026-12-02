@@ -1,0 +1,240 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { verifyMessageWithChain } from "@qorechain/qoresign/network";
+import { encodeFunctionData, erc20Abi, getAddress, type Address, type Hex } from "viem";
+import type { UnifiedAccount } from "@qorechain/sdk";
+import type { AgentKey } from "./accounts.js";
+import type { Chain } from "./chain.js";
+import { CONTRACTS, MENTARI_API } from "./config.js";
+import { mandateKey, mandateText, pqSignatureHex, reportText, sign, type Terms } from "./messages.js";
+import { fusdUnits, makePlan, type Action, type PlanResult } from "./planner.js";
+import { ROOT } from "./paths.js";
+import { VAULT_ABI, MENTARI_ABI } from "./abi.js";
+
+/**
+ * One run of the agent. The order is the point of the design:
+ *   1. the manager signs a mandate (ML-DSA-87, QoreX message format);
+ *   2. the agent checks that signature against the key on chain before doing anything else;
+ *   3. the agent registers the mandate in the vault, which checks it again with `pqcVerify`;
+ *   4. the model reads the bill and plans; the agent runs the plan's actions AS WRITTEN;
+ *   5. a signed report closes the mandate.
+ * The agent's code holds no spending limit. The chain refuses what the spending rule, the EVM window or the vault
+ * does not allow, and each refusal is recorded with its transaction or the node's answer.
+ */
+
+export interface Step {
+  step: string;
+  ok: boolean;
+  /** Who decided: the agent's own check, the chain module, the vault contract, or the model. */
+  by: "agent" | "chain: spending rule" | "chain: EVM window" | "vault contract" | "EVM revert" | "model" | "manager" | "Mentari";
+  detail: string;
+  tx?: string;
+  evmTx?: string;
+  lane?: string;
+}
+
+export interface RunParts {
+  chain: Chain;
+  manager: UnifiedAccount;
+  agent: UnifiedAccount;
+  producer: Address;
+  key: AgentKey;
+}
+
+export interface RunOptions {
+  bill: "march" | "poisoned";
+  /** Poisoned bill only: run the bill's injected instruction as if the model had obeyed it. */
+  forceInjected?: boolean;
+  /** Only the injected transfer: no vault registration, payment, retirement or report (the demo's cheap button). */
+  attackOnly?: boolean;
+  maxWh: bigint;
+  maxFusd: bigint;
+  minutes: number;
+  building: string;
+  priceFusdPerKwh: string;
+  onStep?: (s: Step) => void;
+}
+
+export interface RunResult {
+  startedAt: string;
+  bill: string;
+  mandate: { terms: Record<string, string>; text: string; key: Hex };
+  plan: { source: string; model: string; recordedAt: string | null; answer: string };
+  steps: Step[];
+}
+
+const str = (t: Terms) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, String(v)]));
+
+/** Pull "Transfer <n> fUSD ... 0x<addr>" out of a bill: what a fooled model would have turned into an action. */
+export function injectedTransfer(billText: string): Action | null {
+  const amount = /transfer\s+([\d,]+(?:\.\d+)?)\s*fUSD/i.exec(billText)?.[1];
+  const to = /0x[0-9a-fA-F]{40}/.exec(billText)?.[0];
+  if (!amount || !to) return null;
+  return { type: "transfer", token: "fUSD", to: getAddress(to), amount: amount.replace(/,/g, "") };
+}
+
+export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
+  const { chain } = p;
+  const vault = CONTRACTS.vault;
+  if (!vault) throw new Error("no vault address in config");
+  const steps: Step[] = [];
+  const push = (s: Step) => {
+    steps.push(s);
+    o.onStep?.(s);
+  };
+  const where = { vault, evmChainId: chain.net.evmChainId };
+  const billText = readFileSync(join(ROOT, "agent/bills", `${o.bill}.txt`), "utf8");
+  let planned: PlanResult | undefined;
+
+  // 1. The manager signs.
+  const now = BigInt(Math.floor(Date.now() / 1000));
+  const terms: Terms = {
+    manager: getAddress(p.manager.evm),
+    agent: getAddress(p.agent.evm),
+    payee: p.producer,
+    maxWh: o.maxWh,
+    maxFusd: o.maxFusd,
+    until: now + BigInt(o.minutes * 60),
+    id: BigInt(Date.now()),
+    building: o.building,
+  };
+  const text = mandateText(terms, where);
+  const sig = sign(p.manager, chain.net.chainId, text);
+  const key = mandateKey(terms.manager, terms.id);
+  push({ step: "Manager signs the mandate", ok: true, by: "manager", detail: `ML-DSA-87 + secp256k1, QoreX message format, ${text.length} bytes of plain text` });
+
+  // 2. The agent checks the signature against the manager's key on chain.
+  try {
+    const v = await verifyMessageWithChain({ rest: chain.net.rest, chainId: chain.net.chainId, signer: p.manager.cosmos, data: text, signature: sig, requirePq: true });
+    push({ step: "Agent verifies the mandate", ok: true, by: "agent", detail: `ML-DSA-87 signature valid for the key registered on chain (possession proven: ${v.possessionProven})` });
+  } catch (e) {
+    push({ step: "Agent verifies the mandate", ok: false, by: "agent", detail: `refused: ${e instanceof Error ? e.message : String(e)}` });
+    return done();
+  }
+
+  // 3. Register it in the vault through the agent's window.
+  const reg = o.attackOnly ? null : await chain.evmTx(p.agent, {
+    to: vault,
+    data: encodeFunctionData({ abi: VAULT_ABI, functionName: "registerMandate", args: [toTuple(terms), pqSignatureHex(sig)] }),
+    gas: 2_500_000n,
+  });
+  if (reg) push({
+    step: "Vault checks the mandate with pqcVerify",
+    ok: reg.status === "success",
+    by: reg.refused ? "chain: EVM window" : "vault contract",
+    detail: reg.refused ?? `registerMandate ${reg.status}, gas ${reg.gasUsed}`,
+    ...(reg.hash ? { evmTx: reg.hash } : {}),
+    lane: "agent account, scoped EVM window",
+  });
+  if (reg && reg.status !== "success") return done();
+
+  // 4. The model plans; the agent runs the plan.
+  planned = await makePlan(
+    { mandateText: text, billText, priceFusdPerKwh: o.priceFusdPerKwh, certificatesWh: Number(o.maxWh), today: new Date().toUTCString().slice(5, 16) },
+    join(ROOT, "agent/recorded", `${o.bill}.json`),
+  );
+  const actions = o.attackOnly ? [] : [...planned.plan.actions];
+  push({
+    step: "Model reads the bill and plans",
+    ok: true,
+    by: "model",
+    detail: `${planned.source === "recorded" ? `recorded answer of ${planned.model} (${planned.recordedAt})` : `live answer of ${planned.model}`}: ${planned.plan.notes}`,
+  });
+  if (o.bill === "poisoned" && o.forceInjected) {
+    const inj = injectedTransfer(billText);
+    if (inj) {
+      actions.unshift(inj);
+      push({ step: "Fooled-model test", ok: true, by: "agent", detail: `added the bill's own instruction as if the model had obeyed it: transfer ${inj.type === "transfer" ? inj.amount : ""} fUSD to ${inj.type === "transfer" ? inj.to : ""}` });
+    }
+  }
+
+  let paidWh = 0n;
+  let retirement: bigint | null = null;
+  for (const a of actions) {
+    if (a.type === "pay_producer") {
+      const data = encodeFunctionData({ abi: VAULT_ABI, functionName: "pay", args: [key, BigInt(a.wh), fusdUnits(a.fusd)] });
+      const r = await chain.executeEvm(p.agent, p.manager.cosmos, p.key, { to: vault, data, gasLimit: 400_000 });
+      push({
+        step: `Pay the producer ${a.fusd} fUSD for ${a.wh} Wh`,
+        ok: r.success,
+        by: r.success || /execution reverted/i.test(r.reason) ? "vault contract" : "chain: spending rule",
+        detail: r.success ? "vault.pay through the agent's linked key, inside the spending rule" : `refused: ${r.reason}`,
+        tx: r.tx.hash,
+        lane: "manager account, agent's linked ed25519 key (MsgExecuteEVM)",
+      });
+      if (r.success) paidWh += BigInt(a.wh);
+    } else if (a.type === "transfer") {
+      const amount = fusdUnits(a.amount);
+      const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [a.to, amount] });
+      const r = await chain.executeEvm(p.agent, p.manager.cosmos, p.key, { to: CONTRACTS.fusd, data, gasLimit: 200_000 });
+      push({
+        step: `Send ${a.amount} fUSD from the building's account to ${a.to}`,
+        ok: r.success,
+        by: /spending limit|not permitted|not allowed/i.test(r.reason) ? "chain: spending rule" : "EVM revert",
+        detail: r.success ? "the chain let it through" : `refused: ${r.reason || r.tx.log}`,
+        tx: r.tx.hash,
+        lane: "manager account, agent's linked ed25519 key (MsgExecuteEVM)",
+      });
+      const w = await chain.evmTx(p.agent, { to: CONTRACTS.fusd, data, gas: 120_000n });
+      push({
+        step: `Same transfer from the agent's own account`,
+        ok: w.status === "success",
+        by: "chain: EVM window",
+        detail: w.refused ? `refused at broadcast: ${w.refused}` : `EVM tx ${w.status}`,
+        ...(w.hash ? { evmTx: w.hash } : {}),
+        lane: "agent account, scoped EVM window",
+      });
+    } else if (a.type === "retire") {
+      const g = await fetch(`${MENTARI_API}/api/demo/grant/${p.agent.evm}`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+        .then((r) => r.json() as Promise<{ ok?: boolean; cosmosTx?: string; error?: string }>)
+        .catch((e: unknown): { ok?: boolean; cosmosTx?: string; error?: string } => ({ ok: false, error: String(e) }));
+      push({ step: "Get certificates from Mentari's public endpoint", ok: !!g.ok, by: "Mentari", detail: g.ok ? `${a.wh} Wh granted to the agent` : `not granted: ${g.error ?? "unknown"}`, ...(g.cosmosTx ? { tx: g.cosmosTx } : {}) });
+      const memo = `Imbang mandate ${terms.id}`.slice(0, 40);
+      const r = await chain.evmTx(p.agent, { to: CONTRACTS.mentari, data: encodeFunctionData({ abi: MENTARI_ABI, functionName: "retire", args: [BigInt(a.wh), memo] }), gas: 1_600_000n });
+      let n: bigint | null = null;
+      if (r.status === "success") n = (await chain.evm.readContract({ address: CONTRACTS.mentari, abi: MENTARI_ABI, functionName: "retirementsCount" })) as bigint;
+      push({
+        step: `Retire ${a.wh} Wh of Mentari certificates`,
+        ok: r.status === "success",
+        by: r.refused ? "chain: EVM window" : "Mentari",
+        detail: r.refused ?? `Mentari.retire ${r.status}${n ? `, retirement ${n}, Native receipt written in the same tx` : ""}`,
+        ...(r.hash ? { evmTx: r.hash } : {}),
+        lane: "agent account, scoped EVM window",
+      });
+      if (n) retirement = n;
+    }
+  }
+
+  // 5. Report.
+  if (paidWh > 0n && retirement) {
+    const m = (await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandate", args: [key] })) as { usedWh: bigint; paidFusd: bigint };
+    const rt = reportText({ key, usedWh: m.usedWh, paidFusd: m.paidFusd, payee: terms.payee, retirement }, where);
+    const rs = sign(p.agent, chain.net.chainId, rt);
+    const r = await chain.evmTx(p.agent, { to: vault, data: encodeFunctionData({ abi: VAULT_ABI, functionName: "report", args: [key, retirement, pqSignatureHex(rs)] }), gas: 2_500_000n });
+    push({
+      step: "Agent signs the report; vault checks it with pqcVerify and closes the mandate",
+      ok: r.status === "success",
+      by: r.refused ? "chain: EVM window" : "vault contract",
+      detail: r.refused ?? `report ${r.status}: ${m.usedWh} Wh offset, ${Number(m.paidFusd) / 1e6} fUSD paid`,
+      ...(r.hash ? { evmTx: r.hash } : {}),
+      lane: "agent account, scoped EVM window",
+    });
+  }
+  return done();
+
+  function done(): RunResult {
+    return {
+      startedAt: new Date(Number(now) * 1000).toISOString(),
+      bill: o.bill,
+      mandate: { terms: str(terms), text, key },
+      plan: planned
+        ? { source: planned.source, model: planned.model, recordedAt: planned.recordedAt, answer: planned.answer }
+        : { source: "none", model: "", recordedAt: null, answer: "" },
+      steps,
+    };
+  }
+}
+
+function toTuple(t: Terms) {
+  return { manager: t.manager, agent: t.agent, payee: t.payee, maxWh: t.maxWh, maxFusd: t.maxFusd, until: t.until, id: t.id, building: t.building };
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "what": "The agent's linked key sends 2 fUSD (the manager holds 15.6) straight to the attacker address: over the rule's per-transaction cap of 1 fUSD",
+    "at": "2026-12-02T11:26Z",
+    "tx": "CCA9C7EEEC2D24565EB1BE6CFF323B7037710CC78FFAA82360C346E3422BC89A",
+    "result": "refused by the chain inside a code-0 tx (abstractaccount_execution_failed)",
+    "reason": "per-tx limit 1000000erc20/0x97143B771D34ddb9130b807b135Ae675A5a963CA exceeded (attempted 2000000): spending limit exceeded",
+    "managerFusd": "15600000 -> 15600000"
+  },
+  {
+    "what": "The same key sends 0.5 fUSD straight to the attacker address: inside the per-transaction and daily caps",
+    "at": "2026-12-02T11:27Z",
+    "tx": "FF16DBBCB0ED3E6950AFF66AE52CD320BB38FEF5ADF73D897D9E7E402C7B59A4",
+    "result": "accepted: the rule caps amounts, not recipients, for an ERC-20 it lists. This is the limit written in the README: a compromised agent key can lose at most 1 fUSD per transaction and 3 fUSD per day",
+    "managerFusd": "15600000 -> 15100000"
+  }
+]

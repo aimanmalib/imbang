@@ -254,6 +254,15 @@ export class Chain {
     call: { to: Address | null; data: Hex; gas: bigint },
   ): Promise<{ hash: Hex | null; refused: string | null; status: "success" | "reverted" | null; block: bigint | null; gasUsed: bigint | null; contract: Address | null }> {
     const signer = privateKeyToAccount(acc.privateKey as Hex);
+    // The chain charges at least half the gas limit, so the limit follows the estimate (+25 %) when one is available.
+    let gas = call.gas;
+    try {
+      const est = await this.evm.estimateGas({ account: signer.address, ...(call.to ? { to: call.to } : {}), data: call.data });
+      const withMargin = (est * 125n) / 100n;
+      if (withMargin < gas) gas = withMargin;
+    } catch {
+      /* keep the caller's limit: a revert will show in the receipt */
+    }
     const nonce = await this.evm.getTransactionCount({ address: signer.address, blockTag: "pending" });
     const gasPrice = await this.evm.getGasPrice();
     const raw = await signer.signTransaction({
@@ -261,7 +270,7 @@ export class Chain {
       type: "legacy",
       ...(call.to ? { to: call.to } : {}),
       data: call.data,
-      gas: call.gas,
+      gas,
       gasPrice,
       nonce,
       value: 0n,
