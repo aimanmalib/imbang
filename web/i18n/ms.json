@@ -133,5 +133,6 @@
  "qx.vault": "Vault itu sendiri (registerMandate, panggilan baca sahaja)",
  "qx.match": "Teks yang anda tandatangani ialah teks vault sendiri",
  "qx.done": "Tandatangan QoreX anda ialah kuasa yang vault minta. Pendaftaran sebenar juga perlukan kelulusan fUSD anda untuk eskrow dan kunci ejen dipautkan ke akaun anda, yang hanya anda boleh buat di dalam QoreX.",
- "qx.error": "Terhenti: {e}"
+ "qx.error": "Terhenti: {e}",
+ "by.utility": "utiliti"
 }

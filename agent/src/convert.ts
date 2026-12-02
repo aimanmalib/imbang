@@ -42,6 +42,19 @@ const ConvertCoinType = {
   fromPartial: (m: ConvertCoin) => m,
 };
 
+/** `/qorechain.pqc.v1.MsgRegisterKEMKey`, already encoded by @qorechain/qoreseal's buildRegisterKemKeyMessage: passed through. */
+export const MSG_REGISTER_KEM_KEY = "/qorechain.pqc.v1.MsgRegisterKEMKey";
+const Encoded = {
+  encode: (m: Uint8Array) => ({ finish: () => m }),
+  decode: () => {
+    throw new Error("decode not needed");
+  },
+  fromPartial: (m: Uint8Array) => m,
+};
+
 export function registryWithConvert() {
-  return qorechainRegistry([[MSG_CONVERT_COIN, ConvertCoinType as never]]);
+  return qorechainRegistry([
+    [MSG_CONVERT_COIN, ConvertCoinType as never],
+    [MSG_REGISTER_KEM_KEY, Encoded as never],
+  ]);
 }

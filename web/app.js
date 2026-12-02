@@ -20,6 +20,8 @@ const STEP_MS = [
   [/^Agent reopens its scoped EVM window$/, "Ejen membuka semula tetingkap EVM berskopnya"],
   [/^Agent reads its limits through the QoreChain MCP server$/, "Ejen membaca hadnya melalui pelayan MCP QoreChain"],
   [/^Agent checks its payment's signature through MCP$/, "Ejen menyemak tandatangan bayarannya melalui MCP"],
+  [/^Utility seals the bill to the agent's ML-KEM-1024 key \(QoreSeal\)$/, "Utiliti memeterai bil kepada kunci ML-KEM-1024 ejen (QoreSeal)"],
+  [/^Agent opens the sealed bill with its own key$/, "Ejen membuka bil bermeterai dengan kuncinya sendiri"],
 ];
 
 const $ = (s) => document.querySelector(s);

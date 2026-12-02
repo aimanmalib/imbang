@@ -21,7 +21,7 @@ const s = readSecretsFile(SECRETS);
 const chain = new Chain(NETWORK);
 const [manager, agent, producer] = await Promise.all([account(s, "manager"), account(s, "agent"), account(s, "producer")]);
 const result = await runAgent(
-  { chain, manager, agent, producer: getAddress(producer.evm), key: agentKey(s) },
+  { chain, manager, agent, producer: getAddress(producer.evm), key: agentKey(s), secrets: s },
   {
     bill,
     forceInjected: force,

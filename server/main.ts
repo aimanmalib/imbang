@@ -32,7 +32,7 @@ const secrets = existsSync(SECRETS) ? readSecretsFile(SECRETS) : null;
 const parts = secrets
   ? await (async () => {
       const [manager, agent, producer] = await Promise.all([account(secrets, "manager"), account(secrets, "agent"), account(secrets, "producer")]);
-      return { manager, agent, producer: getAddress(producer.evm), key: agentKey(secrets) };
+      return { manager, agent, producer: getAddress(producer.evm), key: agentKey(secrets), secrets };
     })()
   : null;
 const jobs = new Jobs(limits);

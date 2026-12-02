@@ -133,5 +133,6 @@
  "qx.vault": "The vault itself (registerMandate, read-only call)",
  "qx.match": "The text you signed is the vault's own text",
  "qx.done": "Your QoreX signature is the authority the vault asks for. Registering for real would also need your fUSD allowance for the escrow and the agent's key linked to your account, which only you can do inside QoreX.",
- "qx.error": "Stopped: {e}"
+ "qx.error": "Stopped: {e}",
+ "by.utility": "utility"
 }

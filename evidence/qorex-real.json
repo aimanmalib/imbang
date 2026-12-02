@@ -51,5 +51,28 @@
     "docs/images/qorex-2-connect.png",
     "docs/images/qorex-3-sign.png",
     "docs/images/qorex-4-result.png"
-  ]
+  ],
+  "secondRun": {
+    "what": "The same check after the site moved to @qorechain/qorex-types (web/src/qorex.ts, bundled as web/qorex.js): ready() \u2192 connect() \u2192 sign() with the real QoreX 0.4.6",
+    "at": "2026-12-02T17:11:19.974Z",
+    "signer": "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr",
+    "mandateId": "1796231473783",
+    "result": {
+      "signer": "qor10ws822lk0lqvnp4w9uzauhsvdvaks3t33nr9wr",
+      "offChain": {
+        "ok": true,
+        "detail": "ML-DSA-87 + secp256k1 verified against the registered key (possession proven: true)"
+      },
+      "precompile": {
+        "ok": true,
+        "detail": "pqcVerify (0x\u20260a01) returned true for the vault's own mandate bytes"
+      },
+      "vault": {
+        "ok": true,
+        "stoppedAt": "ERC20InsufficientAllowance",
+        "detail": "the vault accepted the signature and stopped at the escrow step (ERC20InsufficientAllowance): this QoreX account has not given the vault an fUSD allowance"
+      },
+      "textMatchesVault": true
+    }
+  }
 }

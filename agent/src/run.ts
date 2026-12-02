@@ -11,6 +11,8 @@ import { fusdUnits, makePlan, type Action, type PlanResult } from "./planner.js"
 import { ROOT } from "./paths.js";
 import { VAULT_ABI, MENTARI_ABI } from "./abi.js";
 import { factsText, openMcp, readFacts, txSignature, type McpTools } from "./mcp.js";
+import { openBill, sealBill } from "./seal.js";
+import type { SecretsFile } from "./accounts.js";
 
 /**
  * One run of the agent. The order is the point of the design:
@@ -27,7 +29,7 @@ export interface Step {
   step: string;
   ok: boolean;
   /** Who decided: the agent's own check, the chain module, the vault contract, or the model. */
-  by: "agent" | "chain: spending rule" | "chain: EVM window" | "vault contract" | "EVM revert" | "model" | "manager" | "Mentari";
+  by: "agent" | "chain: spending rule" | "chain: EVM window" | "vault contract" | "EVM revert" | "model" | "manager" | "Mentari" | "utility";
   detail: string;
   tx?: string;
   evmTx?: string;
@@ -40,6 +42,8 @@ export interface RunParts {
   agent: UnifiedAccount;
   producer: Address;
   key: AgentKey;
+  /** The secrets file: the agent's ML-KEM-1024 key opens the sealed bill (agent/src/seal.ts). */
+  secrets?: SecretsFile;
 }
 
 export interface RunOptions {
@@ -84,7 +88,8 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
     o.onStep?.(s);
   };
   const where = { vault, evmChainId: chain.net.evmChainId };
-  const billText = readFileSync(join(ROOT, "agent/bills", `${o.bill}.txt`), "utf8");
+  const billFile = readFileSync(join(ROOT, "agent/bills", `${o.bill}.txt`), "utf8");
+  let billText = billFile;
   let planned: PlanResult | undefined;
   let mcp: McpTools | undefined;
 
@@ -129,6 +134,19 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
     lane: "agent account, scoped EVM window",
   });
   if (reg && reg.status !== "success") return done();
+
+  // 3b. The bill arrives sealed with QoreSeal to the agent's ML-KEM-1024 key, bound to this mandate; the agent opens it.
+  if (p.secrets) {
+    try {
+      const aad = Buffer.from(key.slice(2), "hex");
+      const sealed = await sealBill(chain.net.rest, chain.net.chainId, p.agent.cosmos, billFile, aad);
+      push({ step: "Utility seals the bill to the agent's ML-KEM-1024 key (QoreSeal)", ok: true, by: "utility", detail: `read the agent's key from the chain, sealed ${billFile.length} characters into ${sealed.envelope.length} bytes, bound to this mandate`, lane: "@qorechain/qoreseal: sealToAddresses" });
+      billText = openBill(chain.net.chainId, sealed.envelope, p.secrets, aad);
+      push({ step: "Agent opens the sealed bill with its own key", ok: billText === billFile, by: "agent", detail: billText === billFile ? "opened: only the agent's ML-KEM-1024 key can, and only for this mandate" : "opened text differs", lane: "@qorechain/qoreseal: open" });
+    } catch (e) {
+      push({ step: "Agent opens the sealed bill with its own key", ok: false, by: "agent", detail: `QoreSeal failed: ${e instanceof Error ? e.message.slice(0, 160) : String(e)}; using the plain sample bill` });
+    }
+  }
 
   // 4. The agent reads its own limits through the QoreChain MCP server and gives them to the model.
   let chainFacts: string | undefined;
