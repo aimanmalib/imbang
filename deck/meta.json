@@ -1,0 +1,45 @@
+[
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nImbang\n\nAn AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.\n\nhttps://imbang.sasateguh.com\n\nhttps://github.com/aimanmalib/imbang\n\nAiman Malib (Malaysia). Solo.",
+  "links": [
+   {
+    "href": "https://imbang.sasateguh.com/",
+    "x": 128,
+    "y": 851.21875,
+    "w": 367.234375,
+    "h": 30
+   },
+   {
+    "href": "https://github.com/aimanmalib/imbang",
+    "x": 128,
+    "y": 890.8125,
+    "w": 469.828125,
+    "h": 30
+   }
+  ]
+ },
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nOriginality\nThe problem\nAn agent that can pay holds a key that can pay.\nA bug, a stolen server or one line of text in a bill can drain the account.\nLimits in the agent's own code do not help: that code is what gets fooled.\nThe live site, read from the QoreChain testnet",
+  "links": []
+ },
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nWorks as described\nOne run\nThe manager signs a mandate with ML-DSA-87 (QoreX message format).\nThe agent checks it; ImbangVault checks it again with pqcVerify.\nThe agent pays through a linked key, retires 500 Wh on Mentari, and files a signed report.\nA press of Run the agent on the public site",
+  "links": []
+ },
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nPost-quantum correctness and security\nThe poisoned bill\nThe bill hides an instruction to send 10 fUSD to a stranger.\nThe model ignored it; the page sends it anyway, as if the model had obeyed.\nThe spending rule refuses it, and the agent's EVM window refuses it again.\nBoth refusals come from the chain",
+  "links": []
+ },
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nQoreChain tech usage\nWhat the chain enforces\nSmart-account spending rule: fUSD only, 1 per transaction, 3 per day, only ImbangVault.pay.\nScoped EVM window: two targets, 60 transactions, 8 QOR of value and fees, 17,280 blocks.\nVault: payee, watt-hours, fUSD and deadline from the signed mandate.\nRead live from the chain on the site",
+  "links": []
+ },
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n29 of 29\npnpm verify checks, no keys\n37\nFoundry tests (fuzz, invariants)\n10\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
+  "links": []
+ },
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nClarity\nLimits, stated plainly\nThe rule caps amounts, not recipients: a stolen agent key can send at most 1 fUSD per transaction and 3 per day to any address. Measured.\nThe demo holds the manager's key so visitors need no wallet.\nRecorded model answers; sample bill, building and producer. Testnet only.\n\nAI_USAGE.md says how AI coding agents built it.",
+  "links": []
+ }
+]

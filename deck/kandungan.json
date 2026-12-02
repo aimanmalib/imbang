@@ -1,0 +1,16 @@
+{
+  "_nota": "Dek juri Imbang (pakej dek). Setiap nombor mesti wujud dalam fail sumber. Jana: python3 -P -E ~/hackathon/pakej dek ~/imbang",
+  "tajuk": "Imbang",
+  "bahasa": "en",
+  "label": "Build Before Q-Day · Post-Quantum AI Agents",
+  "sumber": ["README.md", "evidence/verify.json", "config/imbang.json", "docs/threat-model.md"],
+  "slaid": [
+    {"jenis": "kulit", "tajuk": "Imbang", "lead": "An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.", "kaki": ["https://imbang.sasateguh.com", "https://github.com/aimanmalib/imbang", "Aiman Malib (Malaysia). Solo."]},
+    {"jenis": "biasa", "tajuk": "The problem", "kriteria": "Originality", "poin": ["An agent that can pay holds a key that can pay.", "A bug, a stolen server or one line of text in a bill can drain the account.", "Limits in the agent's own code do not help: that code is what gets fooled."], "gambar": "img/home.png", "kapsyen": "The live site, read from the QoreChain testnet"},
+    {"jenis": "biasa", "tajuk": "One run", "kriteria": "Works as described", "poin": ["The manager signs a mandate with ML-DSA-87 (QoreX message format).", "The agent checks it; ImbangVault checks it again with pqcVerify.", "The agent pays through a linked key, retires 500 Wh on Mentari, and files a signed report."], "gambar": "img/run.png", "kapsyen": "A press of Run the agent on the public site"},
+    {"jenis": "biasa", "tajuk": "The poisoned bill", "kriteria": "Post-quantum correctness and security", "poin": ["The bill hides an instruction to send 10 fUSD to a stranger.", "The model ignored it; the page sends it anyway, as if the model had obeyed.", "The spending rule refuses it, and the agent's EVM window refuses it again."], "gambar": "img/refused.png", "kapsyen": "Both refusals come from the chain"},
+    {"jenis": "biasa", "tajuk": "What the chain enforces", "kriteria": "QoreChain tech usage", "poin": ["Smart-account spending rule: fUSD only, 1 per transaction, 3 per day, only ImbangVault.pay.", "Scoped EVM window: two targets, 60 transactions, 8 QOR of value and fees, 17,280 blocks.", "Vault: payee, watt-hours, fUSD and deadline from the signed mandate."], "gambar": "img/limits.png", "kapsyen": "Read live from the chain on the site"},
+    {"jenis": "angka", "tajuk": "Checked", "angka": [{"nilai": "29 of 29", "label": "pnpm verify checks, no keys"}, {"nilai": "37", "label": "Foundry tests (fuzz, invariants)"}, {"nilai": "10", "label": "browser tests, Chromium + WebKit"}], "kaki": ["Source: evidence/verify.json, README.md Tests"]},
+    {"jenis": "biasa", "tajuk": "Limits, stated plainly", "kriteria": "Clarity", "poin": ["The rule caps amounts, not recipients: a stolen agent key can send at most 1 fUSD per transaction and 3 per day to any address. Measured.", "The demo holds the manager's key so visitors need no wallet.", "Recorded model answers; sample bill, building and producer. Testnet only."], "kaki": ["AI_USAGE.md says how AI coding agents built it."]}
+  ]
+}

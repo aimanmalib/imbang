@@ -1,0 +1,35 @@
+{
+  "enjin": "pakej-juri",
+  "versi": "ccbb90b49c8b",
+  "masa": "2026-12-02T13:35:47Z",
+  "pdf": "docs/deck.pdf",
+  "sha256_pdf": "b11317fefb972870f860903682ef2689e97990e2eaa6638ff30186cbe60a1288",
+  "bait_pdf": 638507,
+  "html": "deck/index.html",
+  "slaid": 7,
+  "pptx": null,
+  "kandungan": {
+    "fail": "deck/kandungan.json",
+    "sha256": "a1bffaf1e8423464a7d66b8301cca0377fbeef03c61fd813cf6906cbc70601a8"
+  },
+  "sumber": [
+    "README.md",
+    "evidence/verify.json",
+    "config/imbang.json",
+    "docs/threat-model.md"
+  ],
+  "tema": {
+    "fail": [],
+    "token": {
+      "latar": "sandaran",
+      "dakwat": "sandaran",
+      "aksen": "sandaran",
+      "lembut": "sandaran",
+      "garis": "sandaran",
+      "fon_teks": "sandaran",
+      "fon_paparan": "sandaran",
+      "fon_mono": "sandaran"
+    },
+    "fon_dibuang": []
+  }
+}
