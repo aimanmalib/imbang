@@ -39,7 +39,8 @@ case "${1:-}" in
     [ -r CURRENT_TAG ] && cp CURRENT_TAG PREVIOUS_TAG ;;
   "")
     freeze_check || exit 1
-    getent ahosts "$IMBANG_DOMAIN" >/dev/null || { echo "$IMBANG_DOMAIN does not resolve: nothing changed"; exit 1; }
+    # Ask a public resolver: a name created minutes ago can still be cached as missing by the local one.
+    [ -n "$(dig +short @1.1.1.1 "$IMBANG_DOMAIN")" ] || { echo "$IMBANG_DOMAIN does not resolve: nothing changed"; exit 1; }
     [ -z "$(git -C .. status --porcelain)" ] || { echo "working tree not clean: commit first"; exit 1; }
     free=$(df -BG --output=avail / | tail -1 | tr -dc 0-9)
     [ "$free" -ge "${MIN_FREE_GB:-15}" ] || { echo "less than ${MIN_FREE_GB:-15} GB free on /, stopping"; exit 1; }
