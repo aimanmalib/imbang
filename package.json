@@ -17,7 +17,8 @@
     "run-agent": "tsx agent/run.ts",
     "build": "esbuild server/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
     "start": "node dist/server.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "verify": "tsx agent/verify.ts"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
