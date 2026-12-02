@@ -143,7 +143,7 @@ sequenceDiagram
 | Key | Holder | What the chain lets it do |
 |---|---|---|
 | Manager account, secp256k1 + ML-DSA-87 | the building manager | holds the fUSD and the vault's allowance; signs mandates; links, limits and revokes the agent key; every transaction hybrid-signed |
-| Agent key, ed25519, linked to the manager's account | the agent | `MsgExecuteEVM` from the manager's account: only `ImbangVault.pay`, no token of its own (the rule lists only `uqor`, capped at 1 base unit), until the link expires (7 days) |
+| Agent key, ed25519, linked to the manager's account | the agent | `MsgExecuteEVM` from the manager's account: only `ImbangVault.pay`, no token of its own (the rule lists only `uqor`, capped at 1 base unit), until the link expires (18 December 2026, after judging ends) |
 | Agent account, secp256k1 + ML-DSA-87 | the agent | its own EVM window: only to ImbangVault and Mentari, 60 transactions, 8 QOR of value and fees, 17,280 blocks (about a day); signs reports |
 
 The values above live in [`config/imbang.json`](config/imbang.json) and are read back from the chain on the site.
