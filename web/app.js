@@ -18,6 +18,8 @@ const STEP_MS = [
   [/^Retire (\d+) Wh of Mentari certificates$/, "Bersarakan $1 Wh sijil Mentari"],
   [/^Agent signs the report; vault checks it with pqcVerify and closes the mandate$/, "Ejen menandatangani laporan; vault menyemaknya dengan pqcVerify dan menutup mandat"],
   [/^Agent reopens its scoped EVM window$/, "Ejen membuka semula tetingkap EVM berskopnya"],
+  [/^Agent reads its limits through the QoreChain MCP server$/, "Ejen membaca hadnya melalui pelayan MCP QoreChain"],
+  [/^Agent checks its payment's signature through MCP$/, "Ejen menyemak tandatangan bayarannya melalui MCP"],
 ];
 
 const $ = (s) => document.querySelector(s);

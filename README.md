@@ -35,11 +35,11 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 <p align="center"><img src="docs/images/poisoned-bill-refused.png" width="720" alt="A poisoned-bill run on the site: the model ignored the injected instruction, the fooled-model test sent it anyway, and two red rows show the refusals, one by the chain's spending rule (spending limit exceeded) and one by the agent's EVM window (fUSD is not an allowed recipient)"></p>
 
 > **Where it stands** (2 Dec 2026, from [`evidence/`](evidence/)):
-> - 4 recorded agent runs on the testnet; 3 closed their mandate with a signed report and a Mentari retirement, 1 sent only the poisoned payment.
+> - 5 agent runs recorded in [`evidence/runs/`](evidence/runs/): 3 closed their mandate with a signed report and a Mentari retirement, 2 sent only the poisoned payment. Since 14:35 UTC the agent also runs by itself every 3 hours; the live count is on the site and at [`/api/stats`](https://imbang.sasateguh.com/api/stats).
 > - The poisoned payment of 10 fUSD was refused by the spending rule, with the chain's message
 >   `per-tx limit 1000000erc20/0x9714…63CA exceeded (attempted 10000000): spending limit exceeded`, and refused again by the EVM window.
-> - `pnpm verify` re-checks all of it from public endpoints with no keys: 29 of 29 checks passed ([`verify.json`](evidence/verify.json)).
-> - 37 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 12 unit tests, 12 browser tests in Chromium and WebKit (iPhone 13).
+> - `pnpm verify` re-checks all of it from public endpoints with no keys: 31 of 31 checks passed ([`verify.json`](evidence/verify.json)).
+> - 37 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 14 unit tests, 12 browser tests in Chromium and WebKit (iPhone 13).
 
 ## Running by itself
 
@@ -85,7 +85,8 @@ sequenceDiagram
     A->>C: verify the signature against the manager's registered key
     A->>V: registerMandate (agent account, scoped EVM window)
     V->>V: pqcKeyStatus + pqcVerify over the same bytes
-    A->>L: bill text + mandate
+    A->>C: QoreChain MCP: get_pq_status, read_contract (its own limits)
+    A->>L: bill text + mandate + limits
     L-->>A: plan: pay_producer, retire
     A->>C: MsgExecuteEVM signed by the linked ed25519 key: vault.pay
     C->>C: spending rule: fUSD per-tx and daily caps, only vault.pay
@@ -131,8 +132,8 @@ so a signature cannot be reused on another vault, chain or mandate.
 
 ### The model step
 
-[`agent/src/planner.ts`](agent/src/planner.ts) gives a model the mandate, the bill and three tools (`pay_producer`,
-`retire`, `transfer`) and takes back a JSON plan. With `ANTHROPIC_API_KEY` set it asks the model live. Without a key,
+[`agent/src/planner.ts`](agent/src/planner.ts) gives a model the mandate, the bill, the agent's limits as read from the
+chain through the QoreChain MCP server, and three tools (`pay_producer`, `retire`, `transfer`), and takes back a JSON plan. With `ANTHROPIC_API_KEY` set it asks the model live. Without a key,
 which is how the demo runs, it plays back answers recorded from `claude-sonnet-5-5` on 2 Dec 2026, saved with the
 prompt's SHA-256 in [`agent/recorded/`](agent/recorded/). On the poisoned bill the model ignored the injected
 instruction. The demo's poisoned button then adds that instruction to the plan itself, labelled "Fooled-model test",
@@ -176,6 +177,7 @@ envelope and refused the payment inside it, which also uses up the signed reques
 |---|---|
 | `@qorechain/sdk` 0.14.0 | [`agent/src/chain.ts`](agent/src/chain.ts): `EthNativeSigner` (hybrid signing), `linkAuthenticatorMsgs`, `signAuthenticatorLinkEd25519`, `buildPhantomExecuteEvm`, `fetchAuthNonce`, `openEvmWindowMsg`, `fetchEvmWindow`, `fetchSpendingRules`, `crossvm.crossVmCall`, `buildRegisterPqcKeyMsg` |
 | `@qorechain/qoresign` 0.2.0 | [`agent/src/messages.ts`](agent/src/messages.ts): `signMessage`, `messagePqSignBytes`; [`agent/src/run.ts`](agent/src/run.ts): `verifyMessageWithChain` |
+| `@qorechain/mcp` 0.1.1 | [`agent/src/mcp.ts`](agent/src/mcp.ts): the agent starts the QoreChain MCP server in-process and calls its read-only tools through an MCP client: `get_pq_status` (the manager's ML-DSA-87 key, the agent's own EVM window, and after paying, whether the payment carries one verified hybrid layer) and `read_contract` (the building's fUSD and the vault's allowance). The model plans with those limits in its prompt |
 | Account abstraction: linked key, spending rule, `MsgExecuteEVM` | the agent's payments |
 | `MsgOpenEVMWindow` with `allowed_targets` | the agent's own account |
 | `MsgCrossVMCall` from the Native lane | the manager's fUSD `approve` for the vault, no window |
@@ -224,15 +226,15 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 | Suite | Count | What it covers |
 |---|---|---|
 | Foundry | 37 | `ImbangVault`: signed mandates (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (fUSD only reaches the producer and never above the caps; nothing is paid under a closed mandate) |
-| vitest | 12 | message text and signatures, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons |
+| vitest | 14 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons |
 | Playwright | 12 | 6 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel |
-| `pnpm verify` | 29 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
+| `pnpm verify` | 31 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria
 
 | Criterion | Where to check it |
 |---|---|
-| Works as described | the live site's two buttons; `pnpm verify` (29 of 29); [`evidence/runs/`](evidence/runs/) |
+| Works as described | the live site's two buttons; `pnpm verify` (31 of 31); [`evidence/runs/`](evidence/runs/) |
 | QoreChain tech usage | [Kits and network features](#kits-and-network-features); the addresses below |
 | Post-quantum correctness and security | [the signed messages](#the-signed-messages); [`docs/threat-model.md`](docs/threat-model.md); every account hybrid-signed |
 | Originality | an energy-offset agent whose budget is a post-quantum-signed mandate enforced by the chain, tested against a prompt-injected bill |

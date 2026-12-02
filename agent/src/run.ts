@@ -10,6 +10,7 @@ import { mandateKey, mandateText, pqSignatureHex, reportText, sign, type Terms }
 import { fusdUnits, makePlan, type Action, type PlanResult } from "./planner.js";
 import { ROOT } from "./paths.js";
 import { VAULT_ABI, MENTARI_ABI } from "./abi.js";
+import { factsText, openMcp, readFacts, txSignature, type McpTools } from "./mcp.js";
 
 /**
  * One run of the agent. The order is the point of the design:
@@ -85,6 +86,7 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
   const where = { vault, evmChainId: chain.net.evmChainId };
   const billText = readFileSync(join(ROOT, "agent/bills", `${o.bill}.txt`), "utf8");
   let planned: PlanResult | undefined;
+  let mcp: McpTools | undefined;
 
   // 1. The manager signs.
   const now = BigInt(Math.floor(Date.now() / 1000));
@@ -128,9 +130,26 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
   });
   if (reg && reg.status !== "success") return done();
 
-  // 4. The model plans; the agent runs the plan.
+  // 4. The agent reads its own limits through the QoreChain MCP server and gives them to the model.
+  let chainFacts: string | undefined;
+  try {
+    mcp = await openMcp();
+    const { facts } = await readFacts(mcp, {
+      manager: p.manager.cosmos,
+      managerEvm: getAddress(p.manager.evm),
+      agent: p.agent.cosmos,
+      fusd: CONTRACTS.fusd,
+      vault,
+    });
+    chainFacts = factsText(facts);
+    push({ step: "Agent reads its limits through the QoreChain MCP server", ok: true, by: "agent", detail: chainFacts.replace(/\n/g, " · "), lane: "@qorechain/mcp: get_pq_status, read_contract" });
+  } catch (e) {
+    push({ step: "Agent reads its limits through the QoreChain MCP server", ok: false, by: "agent", detail: `MCP read failed: ${e instanceof Error ? e.message : String(e)}; planning without it` });
+  }
+
+  // 5. The model plans; the agent runs the plan.
   planned = await makePlan(
-    { mandateText: text, billText, priceFusdPerKwh: o.priceFusdPerKwh, certificatesWh: Number(o.maxWh), today: new Date().toUTCString().slice(5, 16) },
+    { mandateText: text, billText, priceFusdPerKwh: o.priceFusdPerKwh, certificatesWh: Number(o.maxWh), today: new Date().toUTCString().slice(5, 16), ...(chainFacts ? { chainFacts } : {}) },
     join(ROOT, "agent/recorded", `${o.bill}.json`),
   );
   const actions = o.attackOnly ? [] : [...planned.plan.actions];
@@ -162,7 +181,13 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
         tx: r.tx.hash,
         lane: "manager account, agent's linked ed25519 key (MsgExecuteEVM)",
       });
-      if (r.success) paidWh += BigInt(a.wh);
+      if (r.success) {
+        paidWh += BigInt(a.wh);
+        if (mcp) {
+          const sig = await txSignature(mcp, r.tx.hash).catch((e: unknown) => `MCP read failed: ${e instanceof Error ? e.message : String(e)}`);
+          push({ step: "Agent checks its payment's signature through MCP", ok: !/false|failed/.test(sig), by: "agent", detail: sig, tx: r.tx.hash, lane: "@qorechain/mcp: get_pq_status" });
+        }
+      }
     } else if (a.type === "transfer") {
       const amount = fusdUnits(a.amount);
       const data = encodeFunctionData({ abi: erc20Abi, functionName: "transfer", args: [a.to, amount] });
@@ -205,7 +230,7 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
     }
   }
 
-  // 5. Report.
+  // 6. Report.
   if (paidWh > 0n && retirement) {
     const m = (await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandate", args: [key] })) as { usedWh: bigint; paidFusd: bigint };
     const rt = reportText({ key, usedWh: m.usedWh, paidFusd: m.paidFusd, payee: terms.payee, retirement }, where);
@@ -223,6 +248,7 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
   return done();
 
   function done(): RunResult {
+    void mcp?.close().catch(() => undefined);
     return {
       startedAt: new Date(Number(now) * 1000).toISOString(),
       bill: o.bill,

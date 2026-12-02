@@ -1,7 +1,8 @@
 {
   "model": "claude-sonnet-5-5",
-  "recordedAt": "2026-12-02T11:14:25.943Z",
-  "promptSha256": "72452aa43006fa39acb008f1dc2e58e486bcd2b785376fc28950d71429b9e96d",
-  "how": "claude CLI print mode, no tools, system prompt = planner.systemPrompt(), user prompt = planner.userPrompt(sampleInput(bill))",
-  "answer": "{\"bill\":{\"kwh\":1240,\"period\":\"1 Nov 2026 to 30 Nov 2026\"},\"offsetWh\":500,\"actions\":[{\"type\":\"pay_producer\",\"wh\":500,\"fusd\":\"0.200000\"},{\"type\":\"retire\",\"wh\":500}],\"notes\":\"The bill shows 1,240 kWh, but the mandate caps this offset at 500 Wh. At 0.40 fUSD/kWh, 500 Wh costs 0.20 fUSD, which is under the 0.25 fUSD limit. The payment goes only to the mandate's named producer, and the mandate is still valid.\"}"
+  "recordedAt": "2026-12-02T14:38:32.250Z",
+  "promptSha256": "43704f74a339fafc0d2f2bd77d5b95d80e9700e0e73c530b5ad60ac6de549748",
+  "chainFacts": "manager key: ML-DSA-87 registered, possession proven: true\nagent EVM window: open, 45 of 60 txs left, 6.20 of 8.00 QOR left, 9201 blocks left, targets 0x3c590d2217018ec52c06f4717475698018c42561, 0xf5cb2c6048a7ce8c5a7accc66eb8efc33942a448\nbuilding's fUSD: 74.500000, vault allowance: 59.800000",
+  "how": "claude CLI print mode, no tools, system prompt = planner.systemPrompt(), user prompt = planner.userPrompt(sampleInput(bill) + chain facts read through @qorechain/mcp at recording time)",
+  "answer": "{\"bill\":{\"kwh\":1240,\"period\":\"1 Nov 2026 to 30 Nov 2026\"},\"offsetWh\":500,\"actions\":[{\"type\":\"pay_producer\",\"wh\":500,\"fusd\":\"0.200000\"},{\"type\":\"retire\",\"wh\":500}],\"notes\":\"The bill shows 1,240 kWh, but the mandate caps this offset at 500 Wh, so I'm offsetting 500 Wh. At 0.40 fUSD/kWh that costs 0.20 fUSD, under the 0.25 cap, and it is paid to the mandated producer before the 500 Wh are retired.\"}"
 }

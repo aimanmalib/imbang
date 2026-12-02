@@ -53,3 +53,10 @@ Undo: `schedule.enabled: false` and restore `offsetPerDay`.
 events on the manager's account (refusals by reason) and the agent account's transactions (`pqc_hybrid_verify`
 verified). Window refusals at broadcast leave no transaction, so the panel does not count them and says so.
 Undo: remove the route and the panel.
+
+## D11. The agent reads its limits through the QoreChain MCP server (14:40)
+Before the model plans, the agent starts `@qorechain/mcp` in-process, connects an MCP client over an in-memory
+transport, and reads the manager's key status and its own EVM window (`get_pq_status`) and the building's fUSD and the
+vault's allowance (`read_contract`). The model gets those lines in its prompt; after a payment the agent checks the
+payment's hybrid layer with `get_pq_status` on the transaction. The recorded answers were re-recorded with these lines
+(2 Dec 14:38 UTC). Read-only: the MCP server never signs or broadcasts. Undo: drop the step; the planner works without it.

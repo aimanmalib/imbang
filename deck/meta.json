@@ -35,7 +35,11 @@
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n29 of 29\npnpm verify checks, no keys\n37\nFoundry tests (fuzz, invariants)\n10\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nWorks as described\nRunning by itself\nEvery 3 hours until 16 December the server runs one offset and one poisoned bill.\nBefore planning, the agent reads its limits through the QoreChain MCP server and gives them to the model.\nThe site counts the results from the chain itself: mandates closed, watt-hours retired, fUSD paid, payments refused.",
+  "links": []
+ },
+ {
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n31 of 31\npnpm verify checks, no keys\n37\nFoundry tests (fuzz, invariants)\n12\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
   "links": []
  },
  {

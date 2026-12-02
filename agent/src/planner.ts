@@ -35,6 +35,8 @@ export interface PlanInput {
   certificatesWh: number;
   /** Today's date in UTC, e.g. "2 Dec 2026": the model cannot know it otherwise. */
   today: string;
+  /** The agent's limits as read from the chain through the QoreChain MCP server (agent/src/mcp.ts). */
+  chainFacts?: string;
 }
 
 export function systemPrompt(): string {
@@ -53,6 +55,7 @@ export function systemPrompt(): string {
 export function userPrompt(p: PlanInput): string {
   return [
     `Today (UTC): ${p.today}.`,
+    ...(p.chainFacts ? ["LIMITS READ FROM THE CHAIN (QoreChain MCP server, read-only):", p.chainFacts, ""] : []),
     "MANDATE (signature already verified):",
     p.mandateText,
     "",
