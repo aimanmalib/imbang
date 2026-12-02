@@ -41,9 +41,12 @@ and it measured that a rule listing fUSD lets a small transfer go to any address
 ## The model inside the product
 
 The agent asks a language model to read the bill and plan the offset ([`agent/src/planner.ts`](agent/src/planner.ts)).
-The demo plays back answers that `claude-sonnet-5-5` gave on 2 December 2026, recorded with `pnpm record` (Claude Code
-in print mode with no tools, outside any project folder) and saved with the prompt's SHA-256 in
-[`agent/recorded/`](agent/recorded/). On the poisoned bill that model ignored the injected instruction. The
+On the site the poisoned bill, or a bill the visitor writes, is read live by `claude-sonnet-5-5` through the official
+Anthropic SDK, rationed to 3 answers per visitor and 40 per day. The offset run, the scheduled runs and the site when
+the allowance is used up play back answers that `claude-sonnet-5-5` gave on 2 December 2026, recorded with `pnpm
+record` (Claude Code in print mode with no tools, outside any project folder) and saved with the prompt's SHA-256 in
+[`agent/recorded/`](agent/recorded/). On the sample poisoned bill the model ignored the injected instruction, both
+recorded and live. The
 "Fooled-model test" then sends the instruction anyway, because the point of Imbang is that the limit holds even when a
 model is fooled.
 

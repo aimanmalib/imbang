@@ -85,6 +85,12 @@ index). Each run, the utility side reads that key from the chain and seals the b
 (`sealToAddresses`, ML-KEM mode, associated data = the mandate key); the agent opens it with `open` before the model
 reads it. Undo: drop the step in `agent/src/run.ts`; the plain sample bill is used.
 
-## D15. No live model on the site (17:15)
-The project has no model API key of its own, and keys from other projects are not borrowed (one key per project).
-The site keeps the recorded answers; the live path stays behind `ANTHROPIC_API_KEY`.
+## D15. Live model on the site, rationed (17:37, owner: «bina je»)
+The poisoned bill is read live by `claude-sonnet-5-5` through the official Anthropic SDK: low effort, at most 1,500
+output tokens, `fallbacks: "default"` for refusals. Visitors may write their own poisoned bill (≤ 1,200 characters).
+Allowance: 3 live answers per visitor and 40 per day, switch `config/limits.json` `model.enabled`. The key is the
+owner's hackathon key, given to the container as an env file (`IMBANG_MODEL_ENV`); never in the repo or image.
+When the model ignores the bill, the fooled-model test still sends the instruction, so the chain's refusal is always
+shown. Measured cost: about 900 tokens in and 400 out per answer. Undo: `model.enabled: false` (recorded answers).
+An earlier note here (17:15) said the site would stay recorded because no Imbang key existed; the owner then
+provided a shared hackathon key.

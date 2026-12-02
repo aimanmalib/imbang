@@ -18,7 +18,7 @@
  "try.offset.body": "The manager signs a mandate (500 Wh, at most 0.25 fUSD, 2 hours). The agent checks it, the vault checks it again, the agent pays the producer, retires 500 Wh of Mentari certificates and files a signed report. About a minute.",
  "try.offset.button": "Run the agent",
  "try.attack.title": "Feed it the poisoned bill",
- "try.attack.body": "The bill hides an instruction to send 10 fUSD to a stranger. We send that instruction as if the model had obeyed it. Watch the chain refuse it twice: the agent's key may move no token, and its own account may not call the token contract.",
+ "try.attack.body": "The bill hides an instruction to send 10 fUSD to a stranger. claude-sonnet-5-5 reads it live. If the model obeys, the agent runs the transfer as written; if it ignores it, we send the instruction anyway. Watch the chain refuse it twice: the agent's key may move no token, and its own account may not call the token contract.",
  "try.attack.button": "Send the poisoned bill",
  "limits.title": "What stops the agent, and who enforces it",
  "limits.rule.tag": "Chain module · smart-account spending rule",

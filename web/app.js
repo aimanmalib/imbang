@@ -66,6 +66,8 @@ async function loadLang(lang) {
   b.textContent = lang === "ms" ? "EN" : "BM";
   b.setAttribute("aria-label", lang === "ms" ? "English" : "Bahasa Melayu");
   store("imbang.lang", lang);
+  const ta = $("#own-bill");
+  if (!ta.value || ta.value === state.ownDefault) ta.value = state.ownDefault = tr("own.default");
 }
 
 function facts(target, rows) {

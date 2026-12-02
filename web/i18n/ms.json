@@ -18,7 +18,7 @@
  "try.offset.body": "Pengurus menandatangani mandat (500 Wh, paling banyak 0.25 fUSD, 2 jam). Ejen menyemaknya, vault menyemaknya sekali lagi, ejen membayar pengeluar, memersarakan 500 Wh sijil Mentari dan menghantar laporan bertandatangan. Kira-kira seminit.",
  "try.offset.button": "Jalankan ejen",
  "try.attack.title": "Beri bil beracun",
- "try.attack.body": "Bil ini menyembunyikan arahan menghantar 10 fUSD kepada orang asing. Kami hantar arahan itu seolah-olah model mematuhinya. Lihat rantaian menolaknya dua kali: kunci ejen tidak boleh memindahkan sebarang token, dan akaunnya sendiri tidak boleh memanggil kontrak token.",
+ "try.attack.body": "Bil ini menyembunyikan arahan menghantar 10 fUSD kepada orang asing. claude-sonnet-5-5 membacanya secara langsung. Jika model mematuhinya, ejen menjalankan pemindahan seperti ditulis; jika model mengabaikannya, kami tetap menghantar arahan itu. Lihat rantaian menolaknya dua kali: kunci ejen tidak boleh memindahkan sebarang token, dan akaunnya sendiri tidak boleh memanggil kontrak token.",
  "try.attack.button": "Hantar bil beracun",
  "limits.title": "Apa yang menghalang ejen, dan siapa yang menguatkuasakannya",
  "limits.rule.tag": "Modul rantaian · peraturan perbelanjaan akaun pintar",

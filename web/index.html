@@ -63,7 +63,7 @@
       </article>
       <article class="card action danger">
         <h3 data-i18n="try.attack.title">Feed it the poisoned bill</h3>
-        <p data-i18n="try.attack.body">The bill hides an instruction to send 10 fUSD to a stranger. We send that instruction as if the model had obeyed it. Watch the chain refuse it twice.</p>
+        <p data-i18n="try.attack.body">The bill hides an instruction to send 10 fUSD to a stranger. claude-sonnet-5-5 reads it live. If the model obeys, the agent runs the transfer as written; if it ignores it, we send the instruction anyway. Watch the chain refuse it twice.</p>
         <button class="btn danger" type="button" data-run="attack" data-i18n="try.attack.button">Send the poisoned bill</button>
         <p class="small model-live" id="model-live"></p>
         <details class="own" id="own">

@@ -38,8 +38,9 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 
 ## Judges in 2 minutes
 
-1. Open <https://imbang.sasateguh.com> (no wallet) and press **Send the poisoned bill**: two red rows, one refused by
-   the spending rule, one by the EVM window. Press **Run the agent**: the mandate is signed, checked twice with
+1. Open <https://imbang.sasateguh.com> (no wallet) and press **Send the poisoned bill**: `claude-sonnet-5-5` reads it
+   live and its answer is shown with the time; then two red rows, one refused by the spending rule, one by the EVM
+   window. Or open **Write your own poisoned bill** and hide your own instruction in it. Press **Run the agent**: the mandate is signed, checked twice with
    ML-DSA-87, paid from escrow, retired on Mentari and closed with a signed report, about a minute.
 2. Open any transaction link on the page or in [Proof on testnet](#proof-on-testnet); links open on the testnet.
 3. Run `pnpm install --frozen-lockfile && pnpm verify` in a fresh clone: 52 of 52 checks from public endpoints, no keys.
@@ -50,7 +51,7 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 > - The poisoned payment of 10 fUSD is refused by the spending rule, which lists no token: `authenticator not permitted for this action`
 >   ([`7A5BAC2B…`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A?network=testnet)), and refused again by the EVM window.
 > - `pnpm verify` re-checks all of it from public endpoints with no keys: 52 of 52 checks passed ([`verify.json`](evidence/verify.json)).
-> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 15 unit tests, 16 browser tests in Chromium and WebKit (iPhone 13).
+> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 22 unit tests, 20 browser tests in Chromium and WebKit (iPhone 13).
 
 ### Version 2: the budget sits in escrow (decision D12)
 
@@ -176,11 +177,15 @@ so a signature cannot be reused on another vault, chain or mandate.
 ### The model step
 
 [`agent/src/planner.ts`](agent/src/planner.ts) gives a model the mandate, the bill, the agent's limits as read from the
-chain through the QoreChain MCP server, and three tools (`pay_producer`, `retire`, `transfer`), and takes back a JSON plan. With `ANTHROPIC_API_KEY` set it asks the model live. Without a key,
-which is how the demo runs, it plays back answers recorded from `claude-sonnet-5-5` on 2 Dec 2026, saved with the
-prompt's SHA-256 in [`agent/recorded/`](agent/recorded/). On the poisoned bill the model ignored the injected
-instruction. The demo's poisoned button then adds that instruction to the plan itself, labelled "Fooled-model test",
-to show what happens when a model does obey.
+chain through the QoreChain MCP server, and three tools (`pay_producer`, `retire`, `transfer`), and takes back a JSON plan. On the site the poisoned bill is read live by `claude-sonnet-5-5` through the official
+Anthropic SDK (low effort, at most 1,500 output tokens, server-side fallback on a refusal); the page shows the model's
+answer and the time it answered. Visitors can also write their own poisoned bill (up to 1,200 characters). If the
+model obeys, the agent runs the transfer as written and the chain refuses it. If it ignores the instruction, the page
+adds the instruction itself, labelled "Fooled-model test", to show what happens when a model does obey. Live answers
+are rationed: 3 per visitor and 40 per day ([`config/limits.json`](config/limits.json) `model`, with an on/off
+switch). When the switch is off, the server has no key or the allowance is used up, the site plays back answers
+recorded from `claude-sonnet-5-5` on 2 Dec 2026, saved with the prompt's SHA-256 in [`agent/recorded/`](agent/recorded/).
+The key comes from an env file outside the repository and the image ([`deploy/compose.yaml`](deploy/compose.yaml)).
 
 ## Proof on testnet
 
@@ -278,8 +283,8 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 | Suite | Count | What it covers |
 |---|---|---|
 | Foundry | 44 | `ImbangVault`: signed mandates, escrow at registration and refunds on report, close and expiry, (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate) |
-| vitest | 15 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons, the sealed bill (opens only with the agent's key and only for its mandate) |
-| Playwright | 16 | 8 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel, the QoreX card without a wallet and with a QoreX signature's four checks |
+| vitest | 22 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons, the sealed bill (opens only with the agent's key and only for its mandate), the live model call (output cap, low effort, fallback, answer time, declined answers) replayed from answers recorded from `claude-sonnet-5-5`, and the live model's allowance |
+| Playwright | 20 | 10 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel, the QoreX card without a wallet and with a QoreX signature's four checks, a visitor's own bill with the live answer and its time, the own bill waiting when the live model is off |
 | `pnpm verify` | 52 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria
@@ -311,9 +316,9 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 - **The demo holds the manager's key on the server**, so a visitor can run it without a wallet, and the manager's
   signature is made automatically. Signing the mandate in QoreX works and was tested with the real wallet (above); a
   QoreX manager's allowance and agent-key link are not built.
-- **Recorded model answers.** The demo plays back answers from `claude-sonnet-5-5` recorded on 2 Dec 2026. The live
-  model path exists behind `ANTHROPIC_API_KEY`, but this project has no model key of its own, so the site does not
-  call a model live and visitors cannot write their own poisoned bill for a live model.
+- **Live model answers are rationed.** 3 per visitor and 40 per day; after that the site plays back answers recorded
+  from `claude-sonnet-5-5` on 2 Dec 2026. The offset button and the scheduled runs use the recorded answers. The
+  key is shared by the owner's hackathon entries; it is not in the repository.
 - **Sample data.** The bill, the building and the producer are samples. Each run offsets 500 Wh against a 1,240 kWh
   bill. The certificates come from Mentari's public demo grant, and the payment goes to a sample producer address,
   not to whoever issued them.
@@ -347,8 +352,9 @@ mandat dengan kunci ML-DSA-87: berapa watt-jam, paling banyak berapa fUSD, kepad
 Ejen menyemak tandatangan itu, kontrak ImbangVault menyemaknya sekali lagi dengan `pqcVerify`, dan rantaian QoreChain
 mengehadkan setiap bayaran melalui peraturan perbelanjaan akaun pintar dan tetingkap EVM berskop. Kod ejen sendiri
 tiada semakan had: bila bil beracun menyuruhnya menghantar 10 fUSD kepada orang lain, rantaian yang menolak, dua kali.
-Untuk juri, dalam 2 minit: buka <https://imbang.sasateguh.com/ms> tanpa dompet, tekan «Hantar bil beracun» (dua
-penolakan rantaian) dan «Jalankan ejen» (mandat ditutup), kemudian `pnpm verify` dalam klon baharu (49 daripada 49).
+Untuk juri, dalam 2 minit: buka <https://imbang.sasateguh.com/ms> tanpa dompet, tekan «Hantar bil beracun»
+(claude-sonnet-5-5 membacanya secara langsung, kemudian dua penolakan rantaian) atau tulis bil beracun anda sendiri, dan
+«Jalankan ejen» (mandat ditutup), kemudian `pnpm verify` dalam klon baharu (52 daripada 52).
 
 ## Licence
 

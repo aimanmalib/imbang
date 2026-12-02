@@ -14,7 +14,10 @@
   read-only `registerMandate` call; tested with the real QoreX 0.4.6 (D13).
 - QoreSeal: the bill is sealed to the agent's ML-KEM-1024 key registered on chain (MsgRegisterKEMKey), bound to the
   mandate; only the agent opens it. Sign in QoreX goes through `@qorechain/qorex-types`.
-- Tests: 44 Foundry, 15 vitest, 16 Playwright; `pnpm verify` 52 of 52.
+- Live model: the poisoned bill is read live by `claude-sonnet-5-5` (Anthropic SDK, low effort, 1,500 tokens,
+  server-side fallback); visitors can write their own poisoned bill; 3 live answers per visitor and 40 per day,
+  switch in `config/limits.json`, recorded answers when off.
+- Tests: 44 Foundry, 22 vitest, 20 Playwright; `pnpm verify` 52 of 52.
 
 ## 1.0.0 (2 December 2026)
 
