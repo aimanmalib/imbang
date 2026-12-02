@@ -12,3 +12,7 @@ dist/
 deploy/hos.env
 deploy/CURRENT_TAG
 deploy/PREVIOUS_TAG
+video/work/
+video/out/
+video/index.html
+video/.hyperframes/

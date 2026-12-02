@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- SUMBER (index.tmpl, kaedah v2 pakej juri). index.html DIJANA: python3 -P -E ~/hackathon/pakej video bina <repo>. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <!--TOKEN-->
+    <style>
+      :root { --latar: #f5f1e8; --kertas: #fffdf8; --dakwat: #1c1a15; --lembut: #625d52; --aksen: #e09a12; --tolak: #b3261e; --rantai: #26408b; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--latar); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--latar); color: var(--dakwat); font-family: var(--fon-teks); }
+      .scene { position: absolute; inset: 0; overflow: hidden; background: var(--latar); }
+      .pad { display: flex; flex-direction: column; justify-content: center; padding: 0 160px; }
+      .k { font: 600 34px/1 var(--fon-mono); color: #8a5a00; margin-bottom: 28px; }
+      .h { font: 800 96px/1.05 var(--fon-paparan); letter-spacing: -0.02em; max-width: 1500px; }
+      .bil { margin-top: 56px; font: 500 34px/1.45 var(--fon-mono); color: var(--tolak); background: #fbe9e7; border-radius: 14px; padding: 28px 36px; max-width: 1500px; }
+      .kepala { position: absolute; top: 48px; left: 80px; font: 600 30px/1 var(--fon-mono); color: #8a5a00; z-index: 5; }
+      .tangkap { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); border-radius: 18px; box-shadow: 0 10px 40px rgb(28 26 21 / 14%); border: 1px solid #e2dbcb; background: var(--kertas); }
+      .penuh { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      .term { position: absolute; left: 120px; right: 120px; top: 170px; background: #15140f; color: #e8e2d4; border-radius: 18px; padding: 44px 48px; font: 500 25px/1.6 var(--fon-mono); white-space: pre-wrap; }
+      .term b { color: #6fcf97; font-weight: 700; }
+      .akhir { display: flex; flex-direction: column; justify-content: center; padding: 0 160px; }
+      .akhir .t { font: 900 120px/1 var(--fon-paparan); letter-spacing: -0.02em; }
+      .akhir .h2 { font: 700 60px/1.15 var(--fon-teks); margin-top: 28px; max-width: 1500px; }
+      .akhir .u { font: 600 40px/1.5 var(--fon-mono); color: #8a5a00; margin-top: 44px; }
+      .akhir .s { font: 500 30px/1.4 var(--fon-teks); color: var(--lembut); margin-top: 20px; }
+      .halus { position: absolute; left: 160px; bottom: 150px; font: 500 26px/1.3 var(--fon-mono); color: var(--lembut); }
+      .cap { position: absolute; left: 0; right: 0; bottom: 48px; text-align: center; z-index: 50; }
+      .cap span { display: inline-block; font: 600 40px/1.25 var(--fon-teks); color: #fff; background: rgba(10,12,15,.82); padding: 8px 22px 10px; border-radius: 10px; max-width: 1600px; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="{{tempoh}}" data-width="1920" data-height="1080">
+      <div id="s-hook" class="clip scene pad" data-start="0" data-duration="11" data-track-index="1" data-track-kind="graphics">
+        <div class="k">{{hook_k}}</div>
+        <div id="hook-h" class="h">{{hook_h}}</div>
+        <div id="hook-b" class="bil">{{hook_b}}</div>
+      </div>
+      <div id="s-idea" class="clip scene" data-start="11" data-duration="10.3" data-track-index="1" data-track-kind="graphics">
+        <img id="idea-img" class="penuh" src="assets/shots/hero.png" alt="" />
+      </div>
+      <div id="s-run" class="clip scene" data-start="21.3" data-duration="18.7" data-track-index="1" data-track-kind="graphics">
+        <div class="kepala">{{run_k}}</div>
+        <img id="run-img" class="tangkap" src="assets/shots/run-offset.png" style="width:1310px" alt="" />
+      </div>
+      <div id="s-poison" class="clip scene" data-start="40" data-duration="14.3" data-track-index="1" data-track-kind="graphics">
+        <div class="kepala">{{poison_k}}</div>
+        <img id="poison-img" class="tangkap" src="assets/shots/run-attack.png" style="width:1310px" alt="" />
+      </div>
+      <div id="s-limits" class="clip scene" data-start="54.3" data-duration="17.3" data-track-index="1" data-track-kind="graphics">
+        <div class="kepala">{{limits_k}}</div>
+        <img id="limits-img" class="tangkap" src="assets/shots/limits.png" style="width:1600px;top:200px" alt="" />
+      </div>
+      <div id="s-verify" class="clip scene" data-start="71.6" data-duration="8" data-track-index="1" data-track-kind="graphics">
+        <div class="kepala">{{verify_k}}</div>
+        <div id="verify-t" class="term">$ pnpm verify
+{{verify_out}}</div>
+      </div>
+      <div id="s-tutup" class="clip scene akhir" data-start="79.6" data-duration="15.4" data-track-index="1" data-track-kind="graphics">
+        <div id="akhir-t" class="t">Imbang</div>
+        <div class="h2">{{akhir_h}}</div>
+        <div class="u">{{akhir_url}}<br>{{akhir_repo}}</div>
+        <div class="s">{{akhir_sub}}</div>
+        <div class="halus">{{label_ai}}</div>
+      </div>
+      <div id="captions" data-track-kind="captions">
+        <!--SARI-->
+      </div>
+      <!--SUARA-->
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#hook-h", { y: 24 }, { y: 0, duration: 0.6, ease: "expo.out" }, 0);
+      tl.fromTo("#hook-b", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 4.5);
+      tl.fromTo("#idea-img", { scale: 1.0 }, { scale: 1.06, duration: 10.3, ease: "none" }, 11);
+      tl.fromTo("#run-img", { y: 0 }, { y: -300, duration: 15, ease: "power1.inOut" }, 23);
+      tl.fromTo("#poison-img", { y: 0 }, { y: -260, duration: 6, ease: "power1.inOut" }, 46);
+      tl.fromTo("#limits-img", { scale: 0.96 }, { scale: 1.02, duration: 17, ease: "none" }, 54.3);
+      tl.fromTo("#akhir-t", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.5, ease: "power3.out" }, 79.7);
+      document.querySelectorAll(".cap span").forEach((s) => {
+        const c = s.parentElement, st = +c.dataset.start, du = +c.dataset.duration;
+        tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.08, ease: "none" }, st);
+        tl.to(s, { opacity: 0, duration: 0.1, ease: "power2.in" }, st + du - 0.1);
+      });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

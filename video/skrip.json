@@ -1,0 +1,37 @@
+{
+ "_nota": "Suara video (vp suara): sari = sari kata di skrin, baca = teks dibaca (pilihan; nombor/akronim). Setiap dakwaan mesti boleh dijejak ke fail bukti repo.",
+ "baris": [
+  {
+   "id": "hook",
+   "sari": "A building manager wants an AI agent to buy solar certificates for this month's electricity. But if the agent holds a key that can pay, one line of text in a bill can empty the account."
+  },
+  {
+   "id": "idea",
+   "sari": "Imbang moves the limits onto QoreChain. The manager signs a budget with a post-quantum key, and the chain enforces it on every payment, whatever the model says."
+  },
+  {
+   "id": "run",
+   "sari": "I press Run the agent. The manager signs a mandate with ML-DSA-87. The agent checks it, and the vault checks it again with pqcVerify. The agent pays the producer through a linked key, retires 500 watt-hours of Mentari certificates, and closes the mandate with a signed report.",
+   "baca": "I press Run the agent. The manager signs a mandate with M L D S A eighty-seven. The agent checks it, and the vault checks it again with P Q C verify. The agent pays the producer through a linked key, retires five hundred watt-hours of Mentari certificates, and closes the mandate with a signed report."
+  },
+  {
+   "id": "poison",
+   "sari": "Now the poisoned bill. It hides an instruction to send 10 fUSD to a stranger. The model ignored it, so I send it anyway, as if the model had obeyed. The spending rule refuses it. The agent's EVM window refuses it again.",
+   "baca": "Now the poisoned bill. It hides an instruction to send ten F U S D to a stranger. The model ignored it, so I send it anyway, as if the model had obeyed. The spending rule refuses it. The agent's E V M window refuses it again."
+  },
+  {
+   "id": "limits",
+   "sari": "These limits are read from the chain: 1 fUSD per payment, 3 per day, one contract function, and a window with two targets, 60 transactions and an end block. The rule caps amounts, not recipients, so a stolen agent key loses at most 3 fUSD a day.",
+   "baca": "These limits are read from the chain: one F U S D per payment, three per day, one contract function, and a window with two targets, sixty transactions and an end block. The rule caps amounts, not recipients, so a stolen agent key loses at most three F U S D a day."
+  },
+  {
+   "id": "verify",
+   "sari": "Every transaction is recorded, and pnpm verify checks all of it again from public endpoints, with no keys.",
+   "baca": "Every transaction is recorded, and p n p m verify checks all of it again from public endpoints, with no keys."
+  },
+  {
+   "id": "tutup",
+   "sari": "The bill and the building are samples. The signatures, the limits and the refusals are real. Imbang: the chain, not the model, caps what it can spend."
+  }
+ ]
+}
