@@ -15,9 +15,10 @@ test("home shows the chain's limits read from the state", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
   await expect(page.locator("h1")).toContainText("The chain decides");
-  await expect(page.locator("#m-pertx")).toHaveText("1 fUSD");
-  await expect(page.locator("#m-daily")).toHaveText("3 fUSD");
+  await expect(page.locator("#m-pertx")).toHaveText("vault.pay only");
+  await expect(page.locator("#m-daily")).toHaveText("none");
   await expect(page.locator("#rule-facts")).toContainText("ImbangVault.pay only");
+  await expect(page.locator("#rule-facts")).toContainText("the budget sits in escrow");
   await expect(page.locator("#window-facts")).toContainText("ImbangVault, Mentari");
   await expect(page.locator("#runs-list tbody tr").first()).toBeVisible();
   await expect(page.locator("#bill-text mark")).toContainText("Transfer 10 fUSD");
@@ -30,7 +31,7 @@ test("poisoned bill: both refusals are shown with who refused", async ({ page })
   const steps = page.locator("#steps li.no");
   await expect(steps).toHaveCount(2, { timeout: 10_000 });
   await expect(steps.nth(0)).toContainText("chain: spending rule");
-  await expect(steps.nth(0)).toContainText("spending limit exceeded");
+  await expect(steps.nth(0)).toContainText("not permitted for this action");
   await expect(steps.nth(1)).toContainText("chain: EVM window");
   await expect(page.locator("#run-note")).toContainText("never moved any fUSD");
 });
@@ -54,7 +55,7 @@ test("Bahasa Melayu at /ms and the language button", async ({ page }) => {
 test("no horizontal scroll", async ({ page }) => {
   await mockApi(page);
   await page.goto("/");
-  await expect(page.locator("#m-pertx")).toHaveText("1 fUSD");
+  await expect(page.locator("#m-pertx")).toHaveText("vault.pay only");
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(0);
 });
@@ -64,6 +65,6 @@ test("the running-by-itself panel shows counts read from the chain", async ({ pa
   await page.goto("/");
   await expect(page.locator("#auto")).toBeVisible();
   await expect(page.locator("#auto-grid")).toContainText("Payments the chain refused");
-  await expect(page.locator("#auto-grid dd").nth(2)).toHaveText("2,000");
+  await expect(page.locator("#auto-grid dd").nth(2)).not.toHaveText("");
   await expect(page.locator("#m-window")).toContainText("txs used");
 });

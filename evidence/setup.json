@@ -53,5 +53,41 @@
       "evm"
     ],
     "expiryUnix": "1796815288"
+  },
+  {
+    "step": "agent opens scoped EVM window",
+    "at": "2026-12-02T15:02:00.703Z",
+    "tx": "39A9CB181D1FFBEB6C18E18B3036B28E9570F3140F9552EB83EEE970B1C3E6EE",
+    "stage": "block",
+    "code": 0,
+    "height": 11152776,
+    "targets": [
+      "0x64Ff4412af09ce03124A4414B0645E32A84944b1",
+      "0xF5cb2c6048a7CE8c5A7ACcc66eB8efc33942a448"
+    ],
+    "maxTxs": 60,
+    "maxValueUqor": "8000000",
+    "blocks": 17280
+  },
+  {
+    "step": "manager replaces the spending rule (vault v2: no token, vault.pay only)",
+    "at": "2026-12-02T15:02:05.004Z",
+    "tx": "B6C4EB638A5E59BF17E92D8DB27730ED96F9267A156AB2CB3FAABE8BA1ACC8BC",
+    "stage": "block",
+    "code": 0,
+    "height": 11152779,
+    "rule": {
+      "id": "imbang-agent",
+      "enabled": true,
+      "perTxLimit": "1",
+      "dailyLimit": "1",
+      "allowedDenoms": [
+        "uqor"
+      ],
+      "denomLimits": [],
+      "allowedEvmCalls": [
+        "0x64ff4412af09ce03124a4414b0645e32a84944b1/0xa649f57e"
+      ]
+    }
   }
 ]

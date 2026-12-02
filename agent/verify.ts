@@ -28,15 +28,20 @@ async function cosmosTx(hash: string) {
 const failedReason = (t: NonNullable<Awaited<ReturnType<typeof cosmosTx>>>) =>
   t.events.find((e) => e.type === "abstractaccount_execution_failed")?.attributes.find((a) => a.key === "reason")?.value ?? null;
 
-// Contract
+// Contracts: vault v1 (deploy.json, kept for its recorded runs) and vault v2 (deploy-v2.json, the current one).
 const deploy = read("deploy.json");
-const vault = getAddress(deploy.vault);
-check("vault address in config matches the deploy record", CONTRACTS.vault === vault, vault);
-const code = await chain.evm.getCode({ address: vault });
-check("vault has code on chain", !!code && code.length > 2, `${((code?.length ?? 2) - 2) / 2} bytes`);
-const r0 = await chain.evm.getTransactionReceipt({ hash: deploy.deployTx as Hex });
-check("deploy tx created the vault", r0.status === "success" && getAddress(r0.contractAddress!) === vault, deploy.deployTx);
-check("vault bytecode calls pqcVerify (0x…0a01) and pqcKeyStatus (0x…0a02)", !!code && code.includes("610a01") && code.includes("610a02"));
+const deployV2 = read("deploy-v2.json");
+const vault = getAddress(deployV2.vault);
+check("current vault in config is v2 from the deploy record", CONTRACTS.vault === vault, vault);
+check("vault v1 is kept in config for its recorded runs", CONTRACTS.previousVaults.includes(getAddress(deploy.vault)), deploy.vault);
+for (const [name, d] of [["v1", deploy], ["v2", deployV2]] as const) {
+  const addr = getAddress(d.vault);
+  const code = await chain.evm.getCode({ address: addr });
+  const r0 = await chain.evm.getTransactionReceipt({ hash: d.deployTx as Hex });
+  check(`vault ${name} has code on chain`, !!code && code.length > 2, `${((code?.length ?? 2) - 2) / 2} bytes`);
+  check(`deploy tx created vault ${name}`, r0.status === "success" && getAddress(r0.contractAddress!) === addr, d.deployTx);
+  check(`vault ${name} bytecode calls pqcVerify (0x…0a01) and pqcKeyStatus (0x…0a02)`, !!code && code.includes("610a01") && code.includes("610a02"));
+}
 
 // Setup
 for (const s of read("setup.json") as { step: string; tx: string }[]) {
@@ -46,9 +51,12 @@ for (const s of read("setup.json") as { step: string; tx: string }[]) {
 const rules = await chain.spendingRules(deploy.deployer.cosmos);
 const rule = rules.rules.find((r) => r.enabled);
 check(
-  "spending rule on the manager's account: fUSD only, vault.pay only",
-  !!rule && rule.allowedDenoms.length === 1 && rule.allowedEvmCalls.length === 1 && rule.allowedEvmCalls[0]!.startsWith(vault.toLowerCase()),
-  rule ? `${rule.denomLimits.map((d) => `${d.perTxLimit}/tx ${d.dailyLimit}/day`).join(", ")}` : "none",
+  "spending rule on the manager's account: no token, only vault v2's pay",
+  !!rule &&
+    !rule.allowedDenoms.some((d) => d.toLowerCase().startsWith("erc20")) &&
+    rule.allowedEvmCalls.length === 1 &&
+    rule.allowedEvmCalls[0]!.startsWith(vault.toLowerCase()),
+  rule ? `denoms ${rule.allowedDenoms.join(",")}, calls ${rule.allowedEvmCalls.join(",")}` : "none",
 );
 
 // Probes
@@ -77,7 +85,9 @@ for (const f of readdirSync(join(ROOT, "evidence/runs")).filter((x) => x.endsWit
   }
   const closed = run.steps.some((s: { ok: boolean; step: string }) => s.ok && /closes the mandate/.test(s.step));
   if (closed) {
-    const m = (await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandate", args: [run.mandate.key] })) as { closed: boolean; retirement: bigint; usedWh: bigint; terms: { agent: string } };
+    // The mandate text names its vault: v1 runs are read from v1, v2 runs from v2.
+    const runVault = getAddress(/vault: (0x[0-9a-fA-F]{40})/.exec(run.mandate.text)![1]!);
+    const m = (await chain.evm.readContract({ address: runVault, abi: VAULT_ABI, functionName: "mandate", args: [run.mandate.key] })) as { closed: boolean; retirement: bigint; usedWh: bigint; terms: { agent: string } };
     const r = (await chain.evm.readContract({ address: CONTRACTS.mentari, abi: MENTARI_ABI, functionName: "retirement", args: [m.retirement] })) as { holder: string; wh: bigint };
     check(`${f}: mandate closed on chain, retirement ${m.retirement} belongs to the agent and matches`, m.closed && getAddress(r.holder) === getAddress(m.terms.agent) && r.wh === m.usedWh);
   }

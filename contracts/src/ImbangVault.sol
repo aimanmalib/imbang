@@ -6,6 +6,7 @@ import {Text} from "./lib/Text.sol";
 
 interface IERC20 {
     function transferFrom(address from, address to, uint256 value) external returns (bool);
+    function transfer(address to, uint256 value) external returns (bool);
 }
 
 /// The part of Mentari (github.com/aimanmalib/mentari) that Imbang reads.
@@ -26,12 +27,15 @@ interface IMentari {
 /// 1. A mandate counts only with the manager's ML-DSA-87 signature over its plain-text terms (`pqcVerify`, with the
 ///    key the manager registered on chain, read through `pqcKeyStatus`). The text is the QoreX `signArbitrary`
 ///    format, so the manager can sign it in the QoreX wallet and read every term before signing.
-/// 2. `pay` moves fUSD from the manager to the mandate's producer only: called from the manager's own account
-///    (in Imbang, by the agent's linked key, bounded by the account's spending rule), never above the mandate's
-///    watt-hours or fUSD, never after its deadline.
+/// 2. Registering a mandate moves its whole budget (`maxFusd`) from the manager into this vault, in escrow. `pay`
+///    sends escrowed fUSD to the mandate's producer only: called from the manager's own account (in Imbang, by the
+///    agent's linked key, whose spending rule allows this one call and no token at all), never above the mandate's
+///    watt-hours or fUSD, never after its deadline. Because the budget leaves the manager's account at
+///    registration, the linked key needs no token in its rule, and the chain refuses any direct token transfer by it.
 /// 3. `report` closes a mandate with the agent's ML-DSA-87 signature over what it did, and only when the Mentari
 ///    retirement it names belongs to the agent and retired exactly the watt-hours paid for.
-/// The vault holds no tokens. fUSD stays in the manager's account until a `pay` moves it to the producer.
+/// Whatever was not paid goes back to the manager when the mandate closes: by report, by the manager, or by anyone
+/// once the deadline has passed. Version 2 (decision D12); version 1 kept fUSD in the manager's account.
 contract ImbangVault {
     /// What the manager signs. `id` is the manager's own counter; (manager, id) names a mandate.
     struct Terms {
@@ -81,6 +85,8 @@ contract ImbangVault {
     event Paid(bytes32 indexed key, address indexed payee, uint64 wh, uint64 fusd, uint64 usedWh, uint64 paidFusd);
     event Reported(bytes32 indexed key, address indexed agent, uint256 indexed retirement, uint64 wh, uint64 fusd);
     event Closed(bytes32 indexed key);
+    event Escrowed(bytes32 indexed key, uint64 fusd);
+    event Refunded(bytes32 indexed key, address indexed manager, uint64 fusd);
 
     error ZeroAddress();
     error BadTerms();
@@ -101,6 +107,7 @@ contract ImbangVault {
     error RetirementNotAgents(uint256 n, address holder);
     error RetirementWrongAmount(uint256 n, uint64 wh, uint64 paidWh);
     error RetirementTooOld(uint256 n, uint64 at, uint64 registeredAt);
+    error NotExpired(bytes32 key, uint64 until);
 
     constructor(address fusd_, address mentari_, string memory chainName_) {
         if (fusd_ == address(0) || mentari_ == address(0)) revert ZeroAddress();
@@ -129,10 +136,12 @@ contract ImbangVault {
         m.registeredAt = uint64(block.timestamp);
         _keys.push(key);
         emit MandateRegistered(key, t.manager, t.agent, t.payee, t.maxWh, t.maxFusd, t.until);
+        emit Escrowed(key, t.maxFusd);
+        if (!fusd.transferFrom(t.manager, address(this), t.maxFusd)) revert TransferFailed();
     }
 
-    /// Pays the mandate's producer `fusdAmount` for `wh` watt-hours, from the manager's fUSD. Only the manager's
-    /// account can call it; the manager approves this vault for the fUSD once.
+    /// Pays the mandate's producer `fusdAmount` for `wh` watt-hours, from the mandate's escrow. Only the manager's
+    /// account can call it (in Imbang, the agent's linked key acting for that account).
     function pay(bytes32 key, uint64 wh, uint64 fusdAmount) external {
         Mandate storage m = _open(key);
         if (msg.sender != m.terms.manager) revert NotManager(msg.sender);
@@ -144,7 +153,7 @@ contract ImbangVault {
         m.usedWh += wh;
         m.paidFusd += fusdAmount;
         emit Paid(key, m.terms.payee, wh, fusdAmount, m.usedWh, m.paidFusd);
-        if (!fusd.transferFrom(m.terms.manager, m.terms.payee, fusdAmount)) revert TransferFailed();
+        if (!fusd.transfer(m.terms.payee, fusdAmount)) revert TransferFailed();
     }
 
     /// Closes the mandate with the agent's signed report. The Mentari retirement `n` must belong to the agent,
@@ -164,9 +173,8 @@ contract ImbangVault {
         retirementUsedBy[n] = key;
         // forge-lint: disable-next-line(unsafe-typecast) Mentari numbers retirements from 1; 2^64 is out of reach
         m.retirement = uint64(n);
-        m.closed = true;
         emit Reported(key, m.terms.agent, n, m.usedWh, m.paidFusd);
-        emit Closed(key);
+        _closeAndRefund(key, m);
     }
 
     /// The manager stops a mandate early. Nothing more can be paid or reported under it.
@@ -174,8 +182,21 @@ contract ImbangVault {
         Mandate storage m = _known(key);
         if (msg.sender != m.terms.manager) revert NotManager(msg.sender);
         if (m.closed) revert MandateClosed(key);
-        m.closed = true;
-        emit Closed(key);
+        _closeAndRefund(key, m);
+    }
+
+    /// After the deadline anyone may close an open mandate; its unpaid escrow goes back to the manager.
+    function expire(bytes32 key) external {
+        Mandate storage m = _known(key);
+        if (m.closed) revert MandateClosed(key);
+        if (block.timestamp <= m.terms.until) revert NotExpired(key, m.terms.until);
+        _closeAndRefund(key, m);
+    }
+
+    /// fUSD the vault holds for this mandate now.
+    function escrowOf(bytes32 key) public view returns (uint64) {
+        Mandate storage m = _known(key);
+        return m.closed ? 0 : m.terms.maxFusd - m.paidFusd;
     }
 
     // ---------------------------------------------------------------- messages
@@ -265,6 +286,16 @@ contract ImbangVault {
 
     function _qorex(string memory text) internal view returns (bytes memory) {
         return bytes(string.concat("qorechain-msg-v1|", chainName, "|", text));
+    }
+
+    function _closeAndRefund(bytes32 key, Mandate storage m) internal {
+        uint64 left = m.terms.maxFusd - m.paidFusd;
+        m.closed = true;
+        emit Closed(key);
+        if (left > 0) {
+            emit Refunded(key, m.terms.manager, left);
+            if (!fusd.transfer(m.terms.manager, left)) revert TransferFailed();
+        }
     }
 
     function _known(bytes32 key) internal view returns (Mandate storage m) {

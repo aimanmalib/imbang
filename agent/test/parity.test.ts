@@ -56,7 +56,8 @@ describe("messages match ImbangVault byte for byte", () => {
     await client.setCode({ address: "0x0000000000000000000000000000000000000a01", bytecode: code! });
     await client.setCode({ address: "0x0000000000000000000000000000000000000a02", bytecode: code! });
     const mentari = await deploy("MockMentari");
-    const vault = await deploy("ImbangVault", ["0x97143B771D34ddb9130b807b135Ae675A5a963CA", mentari, "qorechain-diana"]);
+    const fusd = await deploy("MockFusd");
+    const vault = await deploy("ImbangVault", [fusd, mentari, "qorechain-diana"]);
     const abi = art("ImbangVault").abi;
     const now = BigInt(Math.floor(Date.now() / 1000));
     const t: Terms = {
@@ -76,6 +77,14 @@ describe("messages match ImbangVault byte for byte", () => {
       mandateKey(t.manager, t.id),
     );
 
+    // Vault v2 escrows the budget at registration: give the manager fUSD and an allowance (anvil impersonation).
+    const fabi = art("MockFusd").abi;
+    await wallet.writeContract({ address: fusd, abi: fabi, functionName: "mint", args: [t.manager, t.maxFusd] });
+    await client.impersonateAccount({ address: t.manager });
+    await client.setBalance({ address: t.manager, value: 10n ** 18n });
+    await client.waitForTransactionReceipt({
+      hash: await wallet.writeContract({ account: t.manager, address: fusd, abi: fabi, functionName: "approve", args: [vault, t.maxFusd] }),
+    });
     // Register with a mock signature so reportText can be read for a real mandate.
     const keys = { address: "0x0000000000000000000000000000000000000a02" as Address, abi: art("MockPqc").abi };
     const pub = `0x${"11".repeat(2592)}` as Hex;

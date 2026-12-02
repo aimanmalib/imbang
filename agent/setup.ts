@@ -63,6 +63,17 @@ const mine = auths.find((a) => a.pubkeyHex.toLowerCase() === pkHex);
 const sr = spendingRule();
 if (mine && !mine.revoked && Number(mine.expiryUnix) > Date.now() / 1000 + 3600) {
   console.log(`agent key: linked until ${new Date(Number(mine.expiryUnix) * 1000).toISOString()}`);
+  // The key stays; the rule is account-wide, so a changed rule is one MsgUpdateSpendingRules.
+  const now = (await chain.spendingRules(manager.cosmos)).rules.find((r) => r.enabled);
+  const same =
+    !!now &&
+    JSON.stringify([...now.allowedEvmCalls].sort()) === JSON.stringify([...sr.rule.allowedEvmCalls].sort()) &&
+    JSON.stringify([...now.allowedDenoms].sort()) === JSON.stringify([...sr.rule.allowedDenoms].sort());
+  if (!same) {
+    const [update] = chain.linkMsgs(manager.cosmos, key, { permissions: sr.permissions, expiryUnix: BigInt(mine.expiryUnix), label: "imbang offset agent", rule: sr.rule });
+    const r = await chain.send(manager, [update!], 400_000, "hybrid", "imbang: spending rule for vault v2");
+    record("manager replaces the spending rule (vault v2: no token, vault.pay only)", r, { rule: sr.rule });
+  }
 } else {
   const expiryUnix = BigInt(Math.floor(Date.now() / 1000) + sr.expiryDays * 86400);
   const msgs = chain.linkMsgs(manager.cosmos, key, { permissions: sr.permissions, expiryUnix, label: "imbang offset agent", rule: sr.rule });

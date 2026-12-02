@@ -20,6 +20,14 @@ contract MockFusd {
         return true;
     }
 
+    function transfer(address to, uint256 v) external returns (bool) {
+        if (failTransfers) return false;
+        require(balanceOf[msg.sender] >= v, "balance");
+        balanceOf[msg.sender] -= v;
+        balanceOf[to] += v;
+        return true;
+    }
+
     function transferFrom(address from, address to, uint256 v) external returns (bool) {
         if (failTransfers) return false;
         require(allowance[from][msg.sender] >= v, "allowance");

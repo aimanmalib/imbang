@@ -77,6 +77,11 @@ contract VaultHandler is Test {
         try vault.close(key) {} catch {}
     }
 
+    function expire(uint256 k) external {
+        bytes32 key = keysList[k % keysList.length];
+        try vault.expire(key) {} catch {}
+    }
+
     function warp(uint32 secs) external {
         vm.warp(block.timestamp + bound(secs, 0, 10 days));
     }
@@ -102,22 +107,27 @@ contract ImbangInvariantTest is Base {
         for (uint64 i; i < 3; i++) {
             ks[i] = _register(_terms(i + 1));
         }
-        startBalance = fusd.balanceOf(manager);
+        startBalance = fusd.balanceOf(manager) + fusd.balanceOf(address(vault));
         handler = new VaultHandler(vault, fusd, mentari, manager, agent, attacker, ks, AGENT_SEED);
         targetContract(address(handler));
     }
 
-    /// Every fUSD that left the manager went to the producer, and never more than the mandates allow in total.
+    /// Every fUSD that left the manager is either paid to the producer or held in escrow for an open mandate, the
+    /// vault holds exactly the open escrow, nothing ever exceeds the mandates' caps, and the attacker gets nothing.
     function invariant_fusdOnlyToProducerWithinCaps() public view {
         uint256 paid;
+        uint256 escrow;
         for (uint256 i; i < handler.keysCount(); i++) {
-            ImbangVault.Mandate memory m = vault.mandate(handler.keysList(i));
+            bytes32 key = handler.keysList(i);
+            ImbangVault.Mandate memory m = vault.mandate(key);
             assertLe(m.paidFusd, m.terms.maxFusd);
             assertLe(m.usedWh, m.terms.maxWh);
             paid += m.paidFusd;
+            escrow += vault.escrowOf(key);
         }
         assertEq(fusd.balanceOf(producer), paid);
-        assertEq(startBalance - fusd.balanceOf(manager), paid);
+        assertEq(fusd.balanceOf(address(vault)), escrow);
+        assertEq(startBalance - fusd.balanceOf(manager), paid + escrow);
         assertEq(fusd.balanceOf(attacker), 0);
     }
 

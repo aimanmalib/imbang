@@ -7,7 +7,7 @@ import { VAULT_ABI, MENTARI_ABI } from "../agent/src/abi.js";
 export interface ChainState {
   readAt: string;
   addresses: { manager: { cosmos: string; evm: Address }; agent: { cosmos: string; evm: Address }; producer: Address; vault: Address; fusd: Address; mentari: Address };
-  balances: { managerFusd: string; producerFusd: string; agentUqor: string; managerUqor: string; agentCertificatesWh: string; allowance: string };
+  balances: { managerFusd: string; producerFusd: string; agentUqor: string; managerUqor: string; agentCertificatesWh: string; allowance: string; vaultEscrow: string };
   rule: {
     found: boolean;
     perTxFusd: string | null;
@@ -29,7 +29,8 @@ export async function readState(
   const agentEvm = getAddress(who.agent.evm);
   const producer = getAddress(who.producer);
   const bal = (a: Address) => chain.evm.readContract({ address: CONTRACTS.fusd, abi: erc20Abi, functionName: "balanceOf", args: [a] });
-  const [managerFusd, producerFusd, agentUqor, managerUqor, agentCerts, allowance, rules, auths, nonce, w, count] = await Promise.all([
+  const [vaultEscrow, managerFusd, producerFusd, agentUqor, managerUqor, agentCerts, allowance, rules, auths, nonce, w, count] = await Promise.all([
+    bal(vault),
     bal(managerEvm),
     bal(producer),
     chain.balance(who.agent.cosmos),
@@ -87,6 +88,7 @@ export async function readState(
       managerUqor: managerUqor.toString(),
       agentCertificatesWh: String(agentCerts),
       allowance: allowance.toString(),
+      vaultEscrow: vaultEscrow.toString(),
     },
     rule: {
       found: !!rule,

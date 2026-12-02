@@ -242,7 +242,7 @@ const server = createServer(async (req, res) => {
 let statsCache: { at: number; value: ChainStats } | null = null;
 async function stats(): Promise<ChainStats> {
   if (statsCache && Date.now() - statsCache.at < limits.statsCacheSeconds * 1000) return statsCache.value;
-  const value = await readStats(chain, CONTRACTS.vault!, parts!.manager.cosmos, parts!.agent.cosmos);
+  const value = await readStats(chain, [CONTRACTS.vault!, ...CONTRACTS.previousVaults], parts!.manager.cosmos, parts!.agent.cosmos);
   statsCache = { at: Date.now(), value };
   return value;
 }

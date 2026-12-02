@@ -8,9 +8,10 @@ import { ROOT } from "./paths.js";
 const raw = JSON.parse(readFileSync(join(ROOT, "config", "imbang.json"), "utf8"));
 
 export const NETWORK: Network = raw.network;
-export const CONTRACTS: { fusd: Address; mentari: Address; vault: Address | null } = {
+export const CONTRACTS: { fusd: Address; mentari: Address; vault: Address | null; previousVaults: Address[] } = {
   fusd: getAddress(raw.contracts.fusd),
   mentari: getAddress(raw.contracts.mentari),
   vault: raw.contracts.vault ? getAddress(raw.contracts.vault) : null,
+  previousVaults: ((raw.contracts.previousVaults ?? []) as string[]).map((a) => getAddress(a)),
 };
 export const MENTARI_API: string = raw.mentariApi;

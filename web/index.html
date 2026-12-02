@@ -37,8 +37,8 @@
     <h1 data-i18n="hero.title">An AI agent pays for a building's solar offset. The chain decides how much it can spend.</h1>
     <p class="lede" data-i18n="hero.lede">Imbang reads the electricity bill, pays a solar producer in fUSD and retires the certificates on chain. The building manager signs its budget with a post-quantum key, and QoreChain enforces that budget on every payment, whatever the model says.</p>
     <div class="hero-meter" id="meter" aria-live="polite">
-      <div><span class="m-label" data-i18n="meter.perTx">Per payment</span><span class="m-val" id="m-pertx">–</span></div>
-      <div><span class="m-label" data-i18n="meter.daily">Per day</span><span class="m-val" id="m-daily">–</span></div>
+      <div><span class="m-label" data-i18n="meter.calls">Agent key may call</span><span class="m-val" id="m-pertx">–</span></div>
+      <div><span class="m-label" data-i18n="meter.tokens">Tokens it may move itself</span><span class="m-val" id="m-daily">–</span></div>
       <div><span class="m-label" data-i18n="meter.window">EVM window</span><span class="m-val" id="m-window">–</span></div>
       <div><span class="m-label" data-i18n="meter.mandates">Mandates in the vault</span><span class="m-val" id="m-mandates">–</span></div>
     </div>
@@ -80,7 +80,7 @@
       <article class="card">
         <p class="tag chain" data-i18n="limits.rule.tag">Chain module · smart-account spending rule</p>
         <h3 data-i18n="limits.rule.title">The agent's key can only spend inside a rule</h3>
-        <p data-i18n="limits.rule.body">The manager linked the agent's ed25519 key to the building's account with one spending rule. The chain measures every call the key makes.</p>
+        <p data-i18n="limits.rule.body">The manager linked the agent's ed25519 key to the building's account with one spending rule. It lists one contract function and no token, so the chain refuses any transfer the key tries to make itself.</p>
         <dl class="facts" id="rule-facts"></dl>
       </article>
       <article class="card">
@@ -92,7 +92,7 @@
       <article class="card">
         <p class="tag vault" data-i18n="limits.vault.tag">Contract · ImbangVault</p>
         <h3 data-i18n="limits.vault.title">Money only moves under a signed mandate</h3>
-        <p data-i18n="limits.vault.body">A mandate counts only with the manager's ML-DSA-87 signature, checked in Solidity with pqcVerify. Payments go to the mandate's producer only, within its watt-hours, fUSD and deadline.</p>
+        <p data-i18n="limits.vault.body">A mandate counts only with the manager's ML-DSA-87 signature, checked in Solidity with pqcVerify. Its budget moves into escrow; payments go to the mandate's producer only, within its watt-hours, fUSD and deadline, and the rest goes back to the manager.</p>
         <dl class="facts" id="vault-facts"></dl>
       </article>
     </div>

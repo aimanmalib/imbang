@@ -84,8 +84,9 @@ async function refreshState() {
 function renderState(s) {
   const w = s.window;
   const left = Math.max(0, Number(w.maxTxs) - Number(w.usedTxs));
-  $("#m-pertx").textContent = s.rule.perTxFusd ? tr("d.perTxVal", { v: fusd(s.rule.perTxFusd) }) : "–";
-  $("#m-daily").textContent = s.rule.dailyFusd ? tr("d.perTxVal", { v: fusd(s.rule.dailyFusd) }) : "–";
+  const tokens = s.rule.allowedDenoms.filter((d) => d.toLowerCase().startsWith("erc20"));
+  $("#m-pertx").textContent = s.rule.allowedEvmCalls.length === 1 ? tr("d.onlyPayShort") : String(s.rule.allowedEvmCalls.length);
+  $("#m-daily").textContent = tokens.length ? (s.rule.perTxFusd ? tr("d.perTxVal", { v: fusd(s.rule.perTxFusd) }) : "fUSD") : tr("d.noTokens");
   $("#m-window").textContent = w.live ? tr("d.windowUsed", { used: w.usedTxs, max: w.maxTxs }) : "–";
   void left;
   $("#m-mandates").textContent = String(s.vault.mandates);
@@ -94,13 +95,12 @@ function renderState(s) {
   const names = { [s.addresses.vault.toLowerCase()]: "ImbangVault", [s.addresses.mentari.toLowerCase()]: "Mentari" };
   const k = s.rule.agentKey;
   facts("#rule-facts", [
-    [tr("d.rule.perTx"), tr("d.perTxVal", { v: s.rule.perTxFusd ? fusd(s.rule.perTxFusd) : "–" })],
-    [tr("d.rule.daily"), tr("d.perTxVal", { v: s.rule.dailyFusd ? fusd(s.rule.dailyFusd) : "–" })],
     [tr("d.rule.calls"), s.rule.allowedEvmCalls.length ? tr("d.onlyPay") : tr("d.none")],
-    [tr("d.rule.denoms"), "fUSD"],
+    [tr("d.rule.tokens"), tokens.length ? "fUSD" : tr("d.rule.tokensVal")],
     [tr("d.rule.expiry"), k?.expiryUnix ? new Date(Number(k.expiryUnix) * 1000).toISOString().slice(0, 16).replace("T", " ") : "–"],
     [tr("d.rule.used"), k ? k.executions : "–"],
   ]);
+
   facts("#window-facts", [
     [tr("d.win.targets"), w.targets.map((t) => names[t.toLowerCase()] ?? short(t)).join(", ") || "–"],
     [tr("d.win.txs"), `${w.usedTxs} / ${w.maxTxs}`],
@@ -111,6 +111,7 @@ function renderState(s) {
     [tr("d.vault.addr"), el("a", { href: `https://explore.qore.network/address/${s.addresses.vault}`, target: "_blank", rel: "noopener", class: "tx" }, short(s.addresses.vault))],
     [tr("d.vault.count"), String(s.vault.mandates)],
     [tr("d.vault.paid"), `${fusd(s.balances.producerFusd)} fUSD`],
+    [tr("d.vault.escrow"), `${fusd(s.balances.vaultEscrow ?? "0")} fUSD`],
     [tr("d.vault.allow"), `${fusd(s.balances.allowance)} fUSD`],
   ]);
   const d = s.demo;

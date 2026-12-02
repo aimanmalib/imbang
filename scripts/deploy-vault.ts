@@ -8,6 +8,9 @@ import { CONTRACTS, NETWORK } from "../agent/src/config.js";
 import { account, readSecretsFile } from "../agent/src/accounts.js";
 import { ROOT, SECRETS } from "../agent/src/paths.js";
 
+// Usage: deploy-vault [evidence file name]   (default deploy.json; v2 = deploy-v2.json). The previous vault address
+// is kept in config/imbang.json contracts.previousVaults so its recorded runs can still be checked.
+const evidenceName = process.argv[2] ?? "deploy.json";
 const chain = new Chain(NETWORK);
 const m = await account(readSecretsFile(SECRETS), "manager");
 const art = JSON.parse(readFileSync(join(ROOT, "contracts/out/ImbangVault.sol/ImbangVault.json"), "utf8"));
@@ -22,11 +25,12 @@ console.log(`close window: ${close.stage} code ${close.code} ${close.hash}`);
 if (!d.contract || d.status !== "success") process.exit(1);
 const cfgPath = join(ROOT, "config/imbang.json");
 const cfg = JSON.parse(readFileSync(cfgPath, "utf8"));
+if (cfg.contracts.vault) cfg.contracts.previousVaults = [...(cfg.contracts.previousVaults ?? []), cfg.contracts.vault];
 cfg.contracts.vault = d.contract;
 writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
 mkdirSync(join(ROOT, "evidence"), { recursive: true });
 writeFileSync(
-  join(ROOT, "evidence/deploy.json"),
+  join(ROOT, "evidence", evidenceName),
   JSON.stringify(
     {
       what: "ImbangVault deployed by the manager inside a one-transaction EVM window with no targets, then the window closed",

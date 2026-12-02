@@ -46,12 +46,15 @@ async function searchTxs(chain: Chain, query: string): Promise<TxResponse[]> {
   return out;
 }
 
-export async function readStats(chain: Chain, vault: Address, manager: string, agent: string): Promise<ChainStats> {
-  const n = Number((await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandatesCount" })) as bigint);
+export async function readStats(chain: Chain, vaults: Address[], manager: string, agent: string): Promise<ChainStats> {
+  let n = 0;
   let closed = 0;
   let wh = 0n;
   let fusd = 0n;
-  for (let i = 0; i < n; i++) {
+  for (const vault of vaults) {
+  const count = Number((await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandatesCount" })) as bigint);
+  n += count;
+  for (let i = 0; i < count; i++) {
     const k = (await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandateKey", args: [BigInt(i)] })) as Hex;
     const m = (await chain.evm.readContract({ address: vault, abi: VAULT_ABI, functionName: "mandate", args: [k] })) as {
       usedWh: bigint;
@@ -63,6 +66,7 @@ export async function readStats(chain: Chain, vault: Address, manager: string, a
       closed++;
       wh += m.usedWh;
     }
+  }
   }
   const failed = await searchTxs(chain, `abstractaccount_execution_failed.account='${manager}'`);
   const refusals = { total: failed.length, perTxLimit: 0, dailyLimit: 0, reverted: 0, other: 0, last: null as ChainStats["refusals"]["last"] };

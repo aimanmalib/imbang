@@ -364,6 +364,84 @@ contract ImbangVaultTest is Base {
         new ImbangVault(address(fusd), address(mentari), "");
     }
 
+    // ---------------------------------------------------------------- escrow (v2)
+
+    function test_registerEscrowsTheBudget() public {
+        uint256 before = fusd.balanceOf(manager);
+        bytes32 key = _register(_terms(1));
+        assertEq(fusd.balanceOf(address(vault)), MAX_FUSD);
+        assertEq(fusd.balanceOf(manager), before - MAX_FUSD);
+        assertEq(vault.escrowOf(key), MAX_FUSD);
+    }
+
+    function test_registerFailsWithoutAllowance() public {
+        vm.prank(manager);
+        fusd.approve(address(vault), 0);
+        ImbangVault.Terms memory t = _terms(1);
+        bytes memory sig = _sign(MANAGER_SEED, vault.mandateMessage(t));
+        vm.expectRevert(bytes("allowance"));
+        vault.registerMandate(t, sig);
+    }
+
+    function test_payComesFromEscrow() public {
+        bytes32 key = _register(_terms(1));
+        uint256 managerBefore = fusd.balanceOf(manager);
+        vm.prank(manager);
+        vault.pay(key, 500, 200_000);
+        assertEq(fusd.balanceOf(manager), managerBefore);
+        assertEq(fusd.balanceOf(producer), 200_000);
+        assertEq(vault.escrowOf(key), MAX_FUSD - 200_000);
+    }
+
+    function test_reportRefundsTheRest() public {
+        bytes32 key = _paid(1, 500);
+        uint256 managerBefore = fusd.balanceOf(manager);
+        uint256 n = mentari.retireAs(agent, 500);
+        bytes memory sig = _sign(AGENT_SEED, vault.reportMessage(key, n));
+        vm.prank(agent);
+        vault.report(key, n, sig);
+        assertEq(fusd.balanceOf(manager), managerBefore + MAX_FUSD - 250_000);
+        assertEq(fusd.balanceOf(address(vault)), 0);
+        assertEq(vault.escrowOf(key), 0);
+    }
+
+    function test_closeRefundsEverything() public {
+        uint256 before = fusd.balanceOf(manager);
+        bytes32 key = _register(_terms(1));
+        vm.prank(manager);
+        vault.close(key);
+        assertEq(fusd.balanceOf(manager), before);
+    }
+
+    function test_expireOnlyAfterDeadlineByAnyone() public {
+        ImbangVault.Terms memory t = _terms(1);
+        uint256 before = fusd.balanceOf(manager);
+        bytes32 key = _register(t);
+        vm.prank(attacker);
+        vm.expectRevert(abi.encodeWithSelector(ImbangVault.NotExpired.selector, key, t.until));
+        vault.expire(key);
+        vm.warp(t.until + 1);
+        vm.prank(attacker);
+        vault.expire(key);
+        assertEq(fusd.balanceOf(manager), before);
+        assertEq(fusd.balanceOf(attacker), 0);
+        vm.expectRevert(abi.encodeWithSelector(ImbangVault.MandateClosed.selector, key));
+        vault.expire(key);
+    }
+
+    function test_twoMandatesKeepSeparateEscrows() public {
+        bytes32 a = _register(_terms(1));
+        bytes32 b = _register(_terms(2));
+        vm.startPrank(manager);
+        vault.pay(a, 1, MAX_FUSD);
+        vm.expectRevert(abi.encodeWithSelector(ImbangVault.OverBudget.selector, 1, 0));
+        vault.pay(a, 1, 1);
+        vault.pay(b, 1, 1);
+        vm.stopPrank();
+        assertEq(vault.escrowOf(a), 0);
+        assertEq(vault.escrowOf(b), MAX_FUSD - 1);
+    }
+
     // ---------------------------------------------------------------- fuzz
 
     function testFuzz_payNeverExceedsCaps(uint64 wh, uint64 amount) public {

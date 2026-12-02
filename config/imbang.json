@@ -12,7 +12,10 @@
     "_comment": "fUSD: the fest's test stablecoin (6 decimals, FAQ). mentari: Mentari certificate contract (public). vault: set by `pnpm deploy-vault`.",
     "fusd": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
     "mentari": "0xF5cb2c6048a7CE8c5A7ACcc66eB8efc33942a448",
-    "vault": "0x3c590d2217018ec52c06f4717475698018c42561"
+    "vault": "0x64ff4412af09ce03124a4414b0645e32a84944b1",
+    "previousVaults": [
+      "0x3c590d2217018ec52c06f4717475698018c42561"
+    ]
   },
   "mentariApi": "https://mentari.sasateguh.com",
   "agentWindow": {
@@ -26,14 +29,14 @@
     ]
   },
   "spendingRule": {
-    "_comment": "The rule the manager's account carries for the agent's linked ed25519 key (MsgUpdateSpendingRules + MsgRegisterAuthenticator). fUSD amounts in base units (6 decimals). allowedEvmCalls = vault.pay only.",
+    "_comment": "The rule the manager's account carries for the agent's linked ed25519 key (MsgUpdateSpendingRules + MsgRegisterAuthenticator). Vault v2 holds each mandate's budget in escrow, so the rule lists NO token: the key cannot move fUSD itself, and the chain refuses any direct token transfer by it (measured, evidence/probes.json). uqor is capped at 1 base unit because a rule must bound every denom it allows. allowedCalls = vault.pay only.",
     "id": "imbang-agent",
     "permissions": [
       "evm"
     ],
     "expiryDays": 7,
-    "fusdPerTx": "1000000",
-    "fusdDaily": "3000000",
+    "uqorPerTx": "1",
+    "uqorDaily": "1",
     "allowedCalls": [
       {
         "contract": "vault",
@@ -43,7 +46,7 @@
     ]
   },
   "approveFusd": {
-    "_comment": "fUSD allowance the manager gives the vault (transferFrom in pay). The spending rule and each mandate cap the real spend.",
-    "amount": "10000000"
+    "_comment": "fUSD allowance the manager gives the vault. Vault v2 pulls each mandate's budget (maxFusd) into escrow at registration and returns what was not paid when the mandate closes; this allowance is the total the vault can ever pull.",
+    "amount": "60000000"
   }
 }
