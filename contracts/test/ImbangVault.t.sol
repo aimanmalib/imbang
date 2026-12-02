@@ -22,7 +22,7 @@ contract ImbangVaultTest is Base {
             "agent: ",
             _lower(agent),
             "\n",
-            "until: 1767225600 (unix time)\n",
+            "until: 1798761600 (unix time)\n",
             "mandate id: 7\n",
             "vault: ",
             _lower(address(vault)),

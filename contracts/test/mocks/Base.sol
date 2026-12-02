@@ -27,7 +27,7 @@ abstract contract Base is Test {
     uint64 internal constant MAX_FUSD = 1_000_000; // 1 fUSD
 
     function setUp() public virtual {
-        vm.warp(1_764_633_600); // 2 Dec 2026 00:00 UTC
+        vm.warp(1_796_169_600); // 2 Dec 2026 00:00 UTC
         address pqc = address(new MockPqc());
         vm.etch(VERIFY_ADDR, pqc.code);
         vm.etch(KEYS_ADDR, pqc.code);
