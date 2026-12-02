@@ -5,10 +5,10 @@
 <p align="center"><a href="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml"><img src="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0"></a> <img src="https://img.shields.io/badge/QoreChain-diana%20testnet-22357e" alt="QoreChain diana testnet"></p>
 
 <p align="center"><b>An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.</b><br>
-<a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>▶︎ demo video, 95 s</b></a> · <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#running-by-itself">running by itself</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="docs/deck.pdf">slides (PDF)</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
+<a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>▶︎ demo video, 98 s</b></a> · <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#running-by-itself">running by itself</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="docs/deck.pdf">slides (PDF)</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
 Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents.</p>
 
-<p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (95 s, narrated, subtitles)</p>
+<p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (98 s, narrated, subtitles)</p>
 
 <p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="The Imbang home page: the headline, a meter read from the testnet (what the agent key may call, the tokens it may move, the EVM window's transactions used, mandates in the vault) and the Running by itself panel counted from the chain"> <img src="docs/images/screenshot-mobile.png" width="180" alt="The same page in Malay on an iPhone"></p>
 
@@ -80,7 +80,7 @@ No wallet and no keys needed.
 
 ## Demo video
 
-<https://imbang.sasateguh.com/video/imbang.mp4> (95 seconds, narrated, subtitles burned in). It shows a real run and the
+<https://imbang.sasateguh.com/video/imbang.mp4> (98 seconds, narrated, subtitles burned in). It shows a real run and the
 poisoned bill on the live site, the limits read from the chain, and `pnpm verify`. The two runs on screen are replayed from
 the site's own records of real testnet runs (`web/e2e/fixtures/job-*.json`), so recording the video sent no new
 transactions. The narration is an AI clone of my own voice (ElevenLabs), as the end card says.
