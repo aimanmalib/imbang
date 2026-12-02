@@ -1,0 +1,23 @@
+# Imbang: one container behind the host's reverse proxy. Run through deploy/deploy.sh (sources deploy/hos.env).
+name: imbang
+services:
+  imbang:
+    image: imbang:${IMBANG_TAG:-latest}
+    container_name: imbang
+    restart: unless-stopped
+    environment:
+      TZ: UTC
+    volumes:
+      - ${IMBANG_SECRETS_DIR:?set IMBANG_SECRETS_DIR in deploy/hos.env}:/run/imbang:ro
+      - ${IMBANG_DATA_DIR:?set IMBANG_DATA_DIR in deploy/hos.env}:/data
+      - ${IMBANG_VIDEO_DIR:?set IMBANG_VIDEO_DIR in deploy/hos.env}:/srv/video:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cpus: 0.5
+    mem_limit: 384m
+    networks: [proxy]
+
+networks:
+  proxy:
+    name: ${IMBANG_NETWORK:?set IMBANG_NETWORK in deploy/hos.env}
+    external: true

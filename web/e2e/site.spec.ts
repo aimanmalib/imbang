@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8");
+
+async function mockApi(page: Page) {
+  await page.route("**/api/state", (r) => r.fulfill({ contentType: "application/json", body: fx("state.json") }));
+  await page.route("**/api/run?kind=attack", (r) => r.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ id: "7af255c2-3761-499a-aac6-39f12c6d889a" }) }));
+  await page.route("**/api/run?kind=offset", (r) => r.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "ip-hour", retryAfterSeconds: 600 }) }));
+  await page.route("**/api/job/*", (r) => r.fulfill({ contentType: "application/json", body: fx("job-attack.json") }));
+}
+
+test("home shows the chain's limits read from the state", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.locator("h1")).toContainText("The chain decides");
+  await expect(page.locator("#m-pertx")).toHaveText("1 fUSD");
+  await expect(page.locator("#m-daily")).toHaveText("3 fUSD");
+  await expect(page.locator("#rule-facts")).toContainText("ImbangVault.pay only");
+  await expect(page.locator("#window-facts")).toContainText("ImbangVault, Mentari");
+  await expect(page.locator("#runs-list tbody tr").first()).toBeVisible();
+  await expect(page.locator("#bill-text mark")).toContainText("Transfer 10 fUSD");
+});
+
+test("poisoned bill: both refusals are shown with who refused", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Send the poisoned bill" }).click();
+  const steps = page.locator("#steps li.no");
+  await expect(steps).toHaveCount(2, { timeout: 10_000 });
+  await expect(steps.nth(0)).toContainText("chain: spending rule");
+  await expect(steps.nth(0)).toContainText("spending limit exceeded");
+  await expect(steps.nth(1)).toContainText("chain: EVM window");
+  await expect(page.locator("#run-note")).toContainText("never moved any fUSD");
+});
+
+test("a refused press explains the hourly limit", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Run the agent" }).click();
+  await expect(page.locator("#run-note")).toContainText("Try again in 10 min");
+});
+
+test("Bahasa Melayu at /ms and the language button", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/ms");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ms");
+  await expect(page.locator("h1")).toContainText("Rantaian yang menentukan");
+  await page.locator("#lang").click();
+  await expect(page.locator("h1")).toContainText("The chain decides");
+});
+
+test("no horizontal scroll", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.locator("#m-pertx")).toHaveText("1 fUSD");
+  const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+});

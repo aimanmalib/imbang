@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 dist/
 *.log
+deploy/hos.env
+deploy/CURRENT_TAG
+deploy/PREVIOUS_TAG

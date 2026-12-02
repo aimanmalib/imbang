@@ -14,7 +14,10 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "record": "tsx agent/record.ts",
     "setup": "tsx agent/setup.ts",
-    "run-agent": "tsx agent/run.ts"
+    "run-agent": "tsx agent/run.ts",
+    "build": "esbuild server/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server.mjs --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
+    "start": "node dist/server.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@cosmjs/stargate": "0.39.0",
@@ -26,6 +29,7 @@
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@types/node": "22.20.5",
+    "esbuild": "0.28.2",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
     "vitest": "5.1.1"

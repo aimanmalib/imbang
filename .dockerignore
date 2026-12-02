@@ -9,4 +9,6 @@ test-results/
 playwright-report/
 dist/
 *.log
-.git/
+dist/
+web/e2e/
+.git
