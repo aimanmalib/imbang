@@ -13,7 +13,7 @@ So a manager can read every term in QoreX before signing (`signArbitrary`), and 
 transaction. The vault rebuilds the text in Solidity; a parity test compares it with the TypeScript text.
 Undo: sign `abi.encodePacked` bytes instead (cheaper, unreadable in a wallet).
 
-## D3. The vault holds no tokens (11:08)
+## D3. The vault holds no tokens (11:08; replaced by D12 at 15:00)
 fUSD stays in the manager's account and `pay` uses `transferFrom` with an allowance. The spending rule measures the
 manager's fUSD balance, so the chain's caps apply to vault payments too. Undo: deposit into the vault; the rule would
 then not see the spend.

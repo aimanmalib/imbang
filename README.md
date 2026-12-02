@@ -34,7 +34,7 @@ Imbang moves the limits onto QoreChain:
 The agent's code has no spending check at all ([`agent/src/run.ts`](agent/src/run.ts)): it runs the model's plan as
 written. Feed it a poisoned bill and force the injected payment through, and the chain refuses it twice.
 
-<p align="center"><img src="docs/images/poisoned-bill-refused.png" width="720" alt="A poisoned-bill run on the site: the model ignored the injected instruction, the fooled-model test sent it anyway, and two red rows show the refusals, one by the chain's spending rule (spending limit exceeded) and one by the agent's EVM window (fUSD is not an allowed recipient)"></p>
+<p align="center"><img src="docs/images/poisoned-bill-refused.png" width="720" alt="A poisoned-bill run on the site: the model ignored the injected instruction, the fooled-model test sent it anyway, and two red rows show the refusals, one by the chain's spending rule (not permitted: the key may move no token) and one by the agent's EVM window (fUSD is not an allowed recipient)"></p>
 
 > **Where it stands** (2 Dec 2026, from [`evidence/`](evidence/)):
 > - Runs recorded in [`evidence/runs/`](evidence/runs/) on two vault versions; since 14:35 UTC the agent also runs by itself every 3 hours, counted live on the site and at [`/api/stats`](https://imbang.sasateguh.com/api/stats).

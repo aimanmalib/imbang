@@ -26,7 +26,7 @@ agents generated, what the model inside the product does, and what I did myself.
 
 Nearly all of it:
 
-- `ImbangVault.sol`, its text helpers, and the 37 Foundry tests (unit, fuzz, invariant);
+- `ImbangVault.sol`, its text helpers, and the 44 Foundry tests (unit, fuzz, invariant), for vault v1 and then v2 (escrow);
 - the agent (`agent/`), the testnet scripts (`scripts/`), `pnpm verify`, and the unit tests;
 - the demo server, the English and Malay site, and the browser tests;
 - the Docker image, deploy script and CI workflow;
