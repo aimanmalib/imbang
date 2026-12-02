@@ -1,7 +1,7 @@
 # Imbang: KAD PROJEK (2 Dis 2026, sesi pembina Imbang) · release v1.1.0 (tag git = HEAD yang dihantar; CHANGELOG.md)
 
 Teks borang build.qorechain.io untuk penyelaras. Salin blok kod tepat seperti tertulis (Inggeris). Angka dari `pnpm verify`
-(50 of 50, 2 Dis 2026 15:05 UTC) dan `bash scripts/gate.sh` (Foundry 44, vitest 14, Playwright 16).
+(52 of 52, 2 Dis 2026 17:25 UTC) dan `bash scripts/gate.sh` (Foundry 44, vitest 15, Playwright 16).
 
 ## Medan
 
@@ -28,9 +28,11 @@ The agent pays through an ed25519 key that the manager linked to the building's 
 
 The agent's code has no spending check. It runs the model's plan as written. Before planning, it reads its own limits through the QoreChain MCP server (the manager's key, its EVM window, the budget) and gives them to the model.
 
+The bill itself reaches the agent sealed with QoreSeal (ML-KEM-1024) to the agent's encryption key registered on chain, bound to the mandate; only the agent's key opens it.
+
 It also runs by itself: every 3 hours until 16 December the server starts one offset run and one poisoned-bill run. The "Running by itself" panel on the site counts the results from the chain, not from the server: mandates closed, watt-hours retired, fUSD paid, and the payments the chain refused.
 
-Try it without a wallet at imbang.sasateguh.com. Press "Run the agent": the page shows each step as the chain answers, with explorer links, from the signed mandate to the closed mandate. Press "Send the poisoned bill": the bill hides an instruction to send 10 fUSD to a stranger. The model (claude-sonnet-5-5, recorded answer) ignored it, so the page sends it anyway, as if the model had obeyed. The spending rule refuses it ("authenticator not permitted for this action"), and the agent's EVM window refuses it again. Run `pnpm verify` in a fresh clone to re-check every recorded transaction from public endpoints with no keys; on 2 December it passed 50 of 50 checks.
+Try it without a wallet at imbang.sasateguh.com. Press "Run the agent": the page shows each step as the chain answers, with explorer links, from the signed mandate to the closed mandate. Press "Send the poisoned bill": the bill hides an instruction to send 10 fUSD to a stranger. The model (claude-sonnet-5-5, recorded answer) ignored it, so the page sends it anyway, as if the model had obeyed. The spending rule refuses it ("authenticator not permitted for this action"), and the agent's EVM window refuses it again. Run `pnpm verify` in a fresh clone to re-check every recorded transaction from public endpoints with no keys; on 2 December it passed 52 of 52 checks.
 
 Limits, stated plainly: a stolen agent key can still call pay on an open mandate, which pays only that mandate's producer within its escrow. A first version let the key send up to 1 fUSD per transaction to any address; I measured that, and version 2 of the vault closes it. The demo server holds the manager's key so visitors need no wallet. The manager can also sign the mandate in the real QoreX wallet (signArbitrary): I tested it with QoreX 0.4.6, and the vault accepted the signature and stopped at the escrow allowance, which a site cannot set up for the wallet. The bill, building and producer are samples, and each run offsets 500 Wh. Testnet only.
 
@@ -47,11 +49,11 @@ ImbangVault v2 (Solidity, Foundry) holds signed mandates and their budgets in es
 
 Chain controls: the manager sends MsgUpdateSpendingRules + MsgRegisterAuthenticator in one hybrid-signed transaction (no token, uqor capped at 1 unit, allowed_evm_calls = vault.pay, link valid until 18 December). The agent's key acts through MsgExecuteEVM relayed by the agent's own account. The agent's account opens MsgOpenEVMWindow with allowed_targets = vault and Mentari, max_txs 60, max_value 8 QOR including fees, 17,280 blocks. The manager's fUSD allowance goes through MsgCrossVMCall from the Native lane. The faucet pays fUSD as the bank coin erc20:0x9714…, so the agent converts it with a hand-encoded MsgConvertCoin.
 
-Kits: @qorechain/sdk 0.14.0 (hybrid signing, linkAuthenticatorMsgs, buildPhantomExecuteEvm, openEvmWindowMsg, spending-rule and window reads), @qorechain/qoresign 0.2.0 (signMessage, verifyMessageWithChain) and @qorechain/mcp 0.1.1 (the agent reads its limits with get_pq_status and read_contract through an MCP client before the model plans, and checks each payment's hybrid layer afterwards).
+Kits: @qorechain/sdk 0.14.0 (hybrid signing, linkAuthenticatorMsgs, buildPhantomExecuteEvm, openEvmWindowMsg, spending-rule and window reads), @qorechain/qoresign 0.2.0 (signMessage, verifyMessageWithChain), @qorechain/qoreseal 0.1.0 (the agent's ML-KEM-1024 key, MsgRegisterKEMKey; bills sealed with sealToAddresses and opened with open), @qorechain/qorex-types 0.1.0 (the Sign in QoreX path) and @qorechain/mcp 0.1.1 (the agent reads its limits with get_pq_status and read_contract through an MCP client before the model plans, and checks each payment's hybrid layer afterwards).
 
 Autonomy: the server runs one offset and one poisoned bill every 3 hours until 16 December; /api/stats counts mandates, retirements, fUSD paid and the chain's refusals from the chain itself.
 
-Tests: 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants: every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate), 14 vitest tests including a byte-for-byte check of the TypeScript and Solidity mandate text on a local chain, 16 Playwright tests in Chromium and WebKit (iPhone 13). pnpm verify re-reads every recorded transaction from public endpoints. CI runs all of it.
+Tests: 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants: every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate), 15 vitest tests including a byte-for-byte check of the TypeScript and Solidity mandate text on a local chain, 16 Playwright tests in Chromium and WebKit (iPhone 13). pnpm verify re-reads every recorded transaction from public endpoints. CI runs all of it.
 
 QoreX: the site's "Sign in QoreX" card asks window.qorex.native.signArbitrary to sign the mandate; the server checks it off chain, with pqcVerify over ImbangVault.mandateMessage, and with a read-only registerMandate call. Tested with the real QoreX 0.4.6 extension (evidence/qorex-real.json).
 
@@ -90,6 +92,8 @@ qor1vnl5gy40p88qxyj2gs2tqez7x25yj3934n3zqe
 - `QoreChain SDK`: `@qorechain/sdk` 0.14.0
 - `QoreSign`: `@qorechain/qoresign` 0.2.0 (platform menyenaraikannya — juri §4.3; TANDA)
 - `MCP` / QoreChain MCP server (nama tepat di platform): `@qorechain/mcp` 0.1.1 (`agent/src/mcp.ts`)
+- `QoreSeal`: `@qorechain/qoreseal` 0.1.0 (`agent/src/seal.ts`; MsgRegisterKEMKey 88F59457… dari akaun ejen)
+- `QoreX integrations`: `@qorechain/qorex-types` 0.1.0 (`web/src/qorex.ts`, dipakai dalam laluan Sign in QoreX)
 
 **Network features untuk ditanda** (nama seperti di halaman Mentari; tanda hanya yang wujud di platform)
 
@@ -104,7 +108,7 @@ qor1vnl5gy40p88qxyj2gs2tqez7x25yj3934n3zqe
 | `Test tokens` (fUSD) | `config/imbang.json` | `MsgConvertCoin` `22D32932…` dari pengurus; bayaran fUSD |
 
 JANGAN tanda: `Cross-VM, EVM to Native` (Imbang tidak memanggil Native dari EVM sendiri; persaraan Mentari melakukannya di dalam
-kontrak Mentari), `QoreSeal`, `AMM pools`, `Sign In With QoreChain`, `Asset Kit`.
+kontrak Mentari), `AMM pools`, `Sign In With QoreChain`, `Asset Kit`.
 
 **Special awards**: AI-native: **ya** (AI_USAGE.md) · Regional: **Malaysia (Asia-Pacific)** · Quantum Campus: **ya** (pemilik pelajar
 berdaftar IUC, mengikut taklimat).

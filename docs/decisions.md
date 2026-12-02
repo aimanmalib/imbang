@@ -78,3 +78,13 @@ The site builds a mandate for the visitor's QoreX account; the server checks the
 with the real extension (`evidence/qorex-real.json`): all checks passed; the vault stopped at the escrow allowance.
 Not built: the QoreX account's fUSD allowance and agent-key link, which a site cannot request. Undo: remove the
 card, `server/qorex.ts` and the two routes.
+
+## D14. The bill arrives sealed to the agent (17:15, second independent review)
+The agent registered an ML-KEM-1024 key (`MsgRegisterKEMKey` 88F59457…, derived from the same phrase at the agent's
+index). Each run, the utility side reads that key from the chain and seals the bill with QoreSeal
+(`sealToAddresses`, ML-KEM mode, associated data = the mandate key); the agent opens it with `open` before the model
+reads it. Undo: drop the step in `agent/src/run.ts`; the plain sample bill is used.
+
+## D15. No live model on the site (17:15)
+The project has no model API key of its own, and keys from other projects are not borrowed (one key per project).
+The site keeps the recorded answers; the live path stays behind `ANTHROPIC_API_KEY`.

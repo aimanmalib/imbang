@@ -39,7 +39,7 @@
   "links": []
  },
  {
-  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n50 of 50\npnpm verify checks, no keys\n44\nFoundry tests (fuzz, invariants)\n16\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
+  "text": "Build Before Q-Day · Post-Quantum AI Agents\nChecked\n52 of 52\npnpm verify checks, no keys\n44\nFoundry tests (fuzz, invariants)\n16\nbrowser tests, Chromium + WebKit\n\nSource: evidence/verify.json, README.md Tests",
   "links": []
  },
  {

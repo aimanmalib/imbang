@@ -42,15 +42,15 @@ written. Feed it a poisoned bill and force the injected payment through, and the
    the spending rule, one by the EVM window. Press **Run the agent**: the mandate is signed, checked twice with
    ML-DSA-87, paid from escrow, retired on Mentari and closed with a signed report, about a minute.
 2. Open any transaction link on the page or in [Proof on testnet](#proof-on-testnet); links open on the testnet.
-3. Run `pnpm install --frozen-lockfile && pnpm verify` in a fresh clone: 50 of 50 checks from public endpoints, no keys.
+3. Run `pnpm install --frozen-lockfile && pnpm verify` in a fresh clone: 52 of 52 checks from public endpoints, no keys.
    Watch the [98 s video](https://imbang.sasateguh.com/video/imbang.mp4) or the [slides](docs/deck.pdf) for the rest.
 
 > **Where it stands** (2 Dec 2026, from [`evidence/`](evidence/)):
 > - Runs recorded in [`evidence/runs/`](evidence/runs/) on two vault versions; since 14:35 UTC the agent also runs by itself every 3 hours, counted live on the site and at [`/api/stats`](https://imbang.sasateguh.com/api/stats).
 > - The poisoned payment of 10 fUSD is refused by the spending rule, which lists no token: `authenticator not permitted for this action`
 >   ([`7A5BAC2B…`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A?network=testnet)), and refused again by the EVM window.
-> - `pnpm verify` re-checks all of it from public endpoints with no keys: 50 of 50 checks passed ([`verify.json`](evidence/verify.json)).
-> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 14 unit tests, 16 browser tests in Chromium and WebKit (iPhone 13).
+> - `pnpm verify` re-checks all of it from public endpoints with no keys: 52 of 52 checks passed ([`verify.json`](evidence/verify.json)).
+> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 15 unit tests, 16 browser tests in Chromium and WebKit (iPhone 13).
 
 ### Version 2: the budget sits in escrow (decision D12)
 
@@ -127,6 +127,7 @@ sequenceDiagram
     A->>C: verify the signature against the manager's registered key
     A->>V: registerMandate (agent account, scoped EVM window)
     V->>V: pqcKeyStatus + pqcVerify over the same bytes, then the budget moves into escrow
+    Note over A: the bill arrives sealed (QoreSeal, ML-KEM-1024) to the agent's registered key; the agent opens it
     A->>C: QoreChain MCP: get_pq_status, read_contract (its own limits)
     A->>L: bill text + mandate + limits
     L-->>A: plan: pay_producer, retire
@@ -226,6 +227,8 @@ envelope and refused the payment inside it, which also uses up the signed reques
 | `@qorechain/sdk` 0.14.0 | [`agent/src/chain.ts`](agent/src/chain.ts): `EthNativeSigner` (hybrid signing), `linkAuthenticatorMsgs`, `signAuthenticatorLinkEd25519`, `buildPhantomExecuteEvm`, `fetchAuthNonce`, `openEvmWindowMsg`, `fetchEvmWindow`, `fetchSpendingRules`, `crossvm.crossVmCall`, `buildRegisterPqcKeyMsg` |
 | `@qorechain/qoresign` 0.2.0 | [`agent/src/messages.ts`](agent/src/messages.ts): `signMessage`, `messagePqSignBytes`; [`agent/src/run.ts`](agent/src/run.ts): `verifyMessageWithChain` |
 | QoreX 0.4.6 (`window.qorex.native`: `enable`, `getKey`, `signArbitrary`) | [`web/app.js`](web/app.js) `qorexSign`, [`server/qorex.ts`](server/qorex.ts): the manager signs the mandate in the real wallet; tested with the real extension ([`evidence/qorex-real.json`](evidence/qorex-real.json)) |
+| `@qorechain/qoreseal` 0.1.0 | [`agent/src/seal.ts`](agent/src/seal.ts): the agent registered an ML-KEM-1024 key (`MsgRegisterKEMKey`, [`88F59457…`](https://explore.qore.network/tx/88F594572D32B19EF71AFDE4DA0B4E8E622E128E09CDAD65A66EA14F37D5AF0F?network=testnet)); each run the utility seals the bill to it with `sealToAddresses` (associated data = the mandate key) and the agent opens it with `open` before the model reads it |
+| `@qorechain/qorex-types` 0.1.0 | [`web/src/qorex.ts`](web/src/qorex.ts) (bundled as `web/qorex.js`): `getQorexNative`, `hasCapability("signArbitrary")`, typed `enable`/`getKey`/`signArbitrary` for Sign in QoreX |
 | `@qorechain/mcp` 0.1.1 | [`agent/src/mcp.ts`](agent/src/mcp.ts): the agent starts the QoreChain MCP server in-process and calls its read-only tools through an MCP client: `get_pq_status` (the manager's ML-DSA-87 key, the agent's own EVM window, and after paying, whether the payment carries one verified hybrid layer) and `read_contract` (the building's fUSD and the vault's allowance). The model plans with those limits in its prompt |
 | Account abstraction: linked key, spending rule, `MsgExecuteEVM` | the agent's payments |
 | `MsgOpenEVMWindow` with `allowed_targets` | the agent's own account |
@@ -275,15 +278,15 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 | Suite | Count | What it covers |
 |---|---|---|
 | Foundry | 44 | `ImbangVault`: signed mandates, escrow at registration and refunds on report, close and expiry, (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate) |
-| vitest | 14 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons |
+| vitest | 15 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons, the sealed bill (opens only with the agent's key and only for its mandate) |
 | Playwright | 16 | 8 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel, the QoreX card without a wallet and with a QoreX signature's four checks |
-| `pnpm verify` | 50 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
+| `pnpm verify` | 52 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria
 
 | Criterion | Where to check it |
 |---|---|
-| Works as described | the live site's two buttons; `pnpm verify` (50 of 50); [`evidence/runs/`](evidence/runs/) |
+| Works as described | the live site's two buttons; `pnpm verify` (52 of 52); [`evidence/runs/`](evidence/runs/) |
 | QoreChain tech usage | [Kits and network features](#kits-and-network-features); the addresses below |
 | Post-quantum correctness and security | [the signed messages](#the-signed-messages); [`docs/threat-model.md`](docs/threat-model.md); every account hybrid-signed |
 | Originality | an energy-offset agent whose budget is a post-quantum-signed mandate enforced by the chain, tested against a prompt-injected bill |
@@ -309,7 +312,8 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
   signature is made automatically. Signing the mandate in QoreX works and was tested with the real wallet (above); a
   QoreX manager's allowance and agent-key link are not built.
 - **Recorded model answers.** The demo plays back answers from `claude-sonnet-5-5` recorded on 2 Dec 2026. The live
-  model path exists behind `ANTHROPIC_API_KEY` and is not used on the site.
+  model path exists behind `ANTHROPIC_API_KEY`, but this project has no model key of its own, so the site does not
+  call a model live and visitors cannot write their own poisoned bill for a live model.
 - **Sample data.** The bill, the building and the producer are samples. Each run offsets 500 Wh against a 1,240 kWh
   bill. The certificates come from Mentari's public demo grant, and the payment goes to a sample producer address,
   not to whoever issued them.

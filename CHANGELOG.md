@@ -12,7 +12,9 @@
   chain daily caps aligned. Video re-rendered (98 s), slides, cover and screenshots regenerated.
 - Sign the mandate in your own QoreX (`signArbitrary`), checked off chain, by `pqcVerify` over the vault's bytes and by a
   read-only `registerMandate` call; tested with the real QoreX 0.4.6 (D13).
-- Tests: 44 Foundry, 14 vitest, 16 Playwright; `pnpm verify` 50 of 50.
+- QoreSeal: the bill is sealed to the agent's ML-KEM-1024 key registered on chain (MsgRegisterKEMKey), bound to the
+  mandate; only the agent opens it. Sign in QoreX goes through `@qorechain/qorex-types`.
+- Tests: 44 Foundry, 15 vitest, 16 Playwright; `pnpm verify` 52 of 52.
 
 ## 1.0.0 (2 December 2026)
 
