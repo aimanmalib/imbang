@@ -5,8 +5,10 @@
 <p align="center"><a href="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml"><img src="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0"></a> <img src="https://img.shields.io/badge/QoreChain-diana%20testnet-22357e" alt="QoreChain diana testnet"></p>
 
 <p align="center"><b>An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.</b><br>
-<a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="https://imbang.sasateguh.com/video/imbang.mp4">demo video</a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
+<a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>▶︎ demo video, 95 s</b></a> · <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
 Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents.</p>
+
+<p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (95 s, narrated, subtitles)</p>
 
 <p align="center"><img src="docs/images/screenshot-desktop.png" width="640" alt="The Imbang home page: the headline, and a meter read from the testnet showing 1 fUSD per payment, 3 fUSD per day, the EVM window's transactions left and the number of mandates in the vault"> <img src="docs/images/screenshot-mobile.png" width="180" alt="The same page in Malay on an iPhone"></p>
 
@@ -257,7 +259,7 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 - A report must name one Mentari retirement of exactly the paid watt-hours. The agent's window lasts about a day; the
   demo server reopens it when it runs low. Testnet only; the contract has not had an external audit.
 
-## Credits
+## Credits and third-party code
 
 - QoreChain [build-before-qday](https://github.com/qorechain/build-before-qday) workshop 2 bill-paying agent (Apache-2.0):
   the link-and-execute flow in `agent/src/chain.ts` follows it.
