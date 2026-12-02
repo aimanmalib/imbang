@@ -66,6 +66,14 @@
         <button class="btn danger" type="button" data-run="attack" data-i18n="try.attack.button">Send the poisoned bill</button>
       </article>
     </div>
+    <article class="card qx" id="qx">
+      <h3 data-i18n="qx.title">Be the building manager: sign a mandate in your own QoreX</h3>
+      <p data-i18n="qx.body">Optional, needs the QoreX wallet on testnet with an ML-DSA-87 key. QoreX signs the mandate text with signArbitrary; the server checks your signature against your key on chain, with the pqcVerify precompile over the vault's own bytes, and by asking the vault itself. Nothing is sent and no fUSD moves.</p>
+      <button class="btn primary" type="button" id="qx-go" data-i18n="qx.button">Sign in QoreX</button>
+      <pre class="doc" id="qx-text" hidden></pre>
+      <ol class="steps" id="qx-steps"></ol>
+      <p class="run-note" id="qx-note"></p>
+    </article>
     <div class="run" id="run" hidden>
       <div class="run-head"><h3 id="run-title"></h3><span class="pill" id="run-status"></span></div>
       <ol class="steps" id="steps"></ol>

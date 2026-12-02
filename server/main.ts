@@ -16,6 +16,7 @@ import { AGENT_WINDOW } from "../agent/src/settings.js";
 import { Jobs, isRefusal, type Kind } from "./jobs.js";
 import { readState, type ChainState } from "./state.js";
 import { readStats, type ChainStats } from "./stats.js";
+import { check as qorexCheck, offer as qorexOffer } from "./qorex.js";
 
 // IMBANG_LIMITS: another limits file (local tests run with the schedule off).
 const limits = JSON.parse(readFileSync(process.env.IMBANG_LIMITS ?? join(ROOT, "config/limits.json"), "utf8"));
@@ -137,6 +138,24 @@ function send(res: ServerResponse, status: number, body: unknown, headers: Recor
   res.end(text);
 }
 
+const qorexHits = new Map<string, number[]>();
+
+function readBody(req: IncomingMessage, max: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > max) {
+        reject(new Error("body too large"));
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
 function clientIp(req: IncomingMessage): string {
   // Behind the host proxy (and Cloudflare): the first address the proxy saw.
   const cf = req.headers["cf-connecting-ip"];
@@ -182,6 +201,22 @@ const server = createServer(async (req, res) => {
     if (path === "/api/stats" && req.method === "GET") {
       if (!parts) return send(res, 503, { error: "no-keys" });
       return send(res, 200, { ...(await stats()), schedule: scheduleInfo() });
+    }
+    if (path === "/api/qorex/offer" && req.method === "GET") {
+      if (!parts) return send(res, 503, { error: "no-keys" });
+      const signer = url.searchParams.get("signer") ?? "";
+      return send(res, 200, qorexOffer(signer, getAddress(parts.agent.evm), parts.producer, limits.mandate, chain.net.evmChainId));
+    }
+    if (path === "/api/qorex/check" && req.method === "POST") {
+      const ip = clientIp(req);
+      const hits = (qorexHits.get(ip) ?? []).filter((x) => Date.now() - x < 3_600_000);
+      if (hits.length >= 20) return send(res, 429, { error: "ip-hour" });
+      qorexHits.set(ip, [...hits, Date.now()]);
+      const raw = await readBody(req, 64_000);
+      const result = await qorexCheck(chain, JSON.parse(raw));
+      mkdirSync(join(DATA, "qorex"), { recursive: true });
+      writeFileSync(join(DATA, "qorex", `${new Date().toISOString().replace(/[:.]/g, "-")}.json`), JSON.stringify({ at: new Date().toISOString(), request: JSON.parse(raw), result }, null, 2) + "\n");
+      return send(res, 200, result);
     }
     if (path === "/api/runs" && req.method === "GET") {
       return send(res, 200, { live: listRuns(join(DATA, "live"), "live", 12), recorded: listRuns(join(EVIDENCE, "runs"), "recorded", 20) });

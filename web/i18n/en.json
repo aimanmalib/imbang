@@ -121,5 +121,17 @@
  "d.noTokens": "none",
  "d.rule.tokens": "Tokens it may move itself",
  "d.rule.tokensVal": "none: the budget sits in escrow in the vault",
- "d.vault.escrow": "In escrow now"
+ "d.vault.escrow": "In escrow now",
+ "qx.title": "Be the building manager: sign a mandate in your own QoreX",
+ "qx.body": "Optional, needs the QoreX wallet on testnet with an ML-DSA-87 key. QoreX signs the mandate text with signArbitrary; the server checks your signature against your key on chain, with the pqcVerify precompile over the vault's own bytes, and by asking the vault itself. Nothing is sent and no fUSD moves.",
+ "qx.button": "Sign in QoreX",
+ "qx.none": "QoreX was not found in this browser. Install it from qorechain.io/qorex, switch it to testnet, and reload.",
+ "qx.nocap": "This QoreX build does not offer signArbitrary yet.",
+ "qx.wait": "Approve in QoreX…",
+ "qx.off": "Off chain: your ML-DSA-87 signature, against your registered key",
+ "qx.pre": "On chain: pqcVerify precompile over the vault's mandate bytes",
+ "qx.vault": "The vault itself (registerMandate, read-only call)",
+ "qx.match": "The text you signed is the vault's own text",
+ "qx.done": "Your QoreX signature is the authority the vault asks for. Registering for real would also need your fUSD allowance for the escrow and the agent's key linked to your account, which only you can do inside QoreX.",
+ "qx.error": "Stopped: {e}"
 }

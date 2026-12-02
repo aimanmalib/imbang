@@ -121,5 +121,17 @@
  "d.noTokens": "tiada",
  "d.rule.tokens": "Token yang boleh ia pindahkan sendiri",
  "d.rule.tokensVal": "tiada: bajet berada dalam eskrow vault",
- "d.vault.escrow": "Dalam eskrow sekarang"
+ "d.vault.escrow": "Dalam eskrow sekarang",
+ "qx.title": "Jadi pengurus bangunan: tandatangani mandat dalam QoreX anda",
+ "qx.body": "Pilihan, perlukan dompet QoreX di testnet dengan kunci ML-DSA-87. QoreX menandatangani teks mandat dengan signArbitrary; pelayan menyemak tandatangan anda terhadap kunci anda di rantaian, dengan prekompil pqcVerify atas bait vault sendiri, dan dengan bertanya kepada vault itu sendiri. Tiada apa dihantar dan tiada fUSD bergerak.",
+ "qx.button": "Tandatangan dalam QoreX",
+ "qx.none": "QoreX tidak ditemui dalam pelayar ini. Pasang dari qorechain.io/qorex, tukar ke testnet, dan muat semula.",
+ "qx.nocap": "Binaan QoreX ini belum menawarkan signArbitrary.",
+ "qx.wait": "Luluskan dalam QoreX…",
+ "qx.off": "Luar rantaian: tandatangan ML-DSA-87 anda, terhadap kunci berdaftar anda",
+ "qx.pre": "Di rantaian: prekompil pqcVerify atas bait mandat vault",
+ "qx.vault": "Vault itu sendiri (registerMandate, panggilan baca sahaja)",
+ "qx.match": "Teks yang anda tandatangani ialah teks vault sendiri",
+ "qx.done": "Tandatangan QoreX anda ialah kuasa yang vault minta. Pendaftaran sebenar juga perlukan kelulusan fUSD anda untuk eskrow dan kunci ejen dipautkan ke akaun anda, yang hanya anda boleh buat di dalam QoreX.",
+ "qx.error": "Terhenti: {e}"
 }

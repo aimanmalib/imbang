@@ -194,6 +194,44 @@ async function press(kind) {
   }
 }
 
+// "Be the building manager": QoreX signs the mandate (signArbitrary, QoreSign v1); the server checks it three ways.
+async function qorexSign() {
+  const steps = $("#qx-steps");
+  const note = $("#qx-note");
+  steps.replaceChildren();
+  note.textContent = "";
+  const q = window.qorex?.native;
+  if (!q) return void (note.textContent = tr("qx.none"));
+  if (Array.isArray(q.capabilities) && !q.capabilities.includes("signArbitrary")) return void (note.textContent = tr("qx.nocap"));
+  const btn = $("#qx-go");
+  btn.disabled = true;
+  try {
+    note.textContent = tr("qx.wait");
+    await q.enable("qorechain-diana");
+    const key = await q.getKey("qorechain-diana");
+    const offer = await fetch(`/api/qorex/offer?signer=${encodeURIComponent(key.bech32Address)}`).then((r) => r.json());
+    if (offer.error) throw new Error(offer.error);
+    const pre = $("#qx-text");
+    pre.hidden = false;
+    pre.textContent = offer.text;
+    const signature = await q.signArbitrary("qorechain-diana", offer.signer, offer.text);
+    const r = await fetch("/api/qorex/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ terms: offer.terms, signature, signer: offer.signer }) }).then((x) => x.json());
+    if (r.error) throw new Error(r.error);
+    const row = (ok, k, d) => el("li", { class: ok ? "ok" : "no" }, el("span", { class: "mark", "aria-hidden": "true", text: ok ? "✓" : "✕" }), el("span", { class: "step-t", text: tr(k) }), el("span", { class: "step-d", text: d }));
+    steps.replaceChildren(
+      row(r.textMatchesVault, "qx.match", ""),
+      row(r.offChain.ok, "qx.off", r.offChain.detail),
+      row(r.precompile.ok, "qx.pre", r.precompile.detail),
+      row(r.vault.ok, "qx.vault", r.vault.detail),
+    );
+    note.textContent = r.offChain.ok && r.precompile.ok ? tr("qx.done") : "";
+  } catch (e) {
+    note.textContent = tr("qx.error", { e: e instanceof Error ? e.message : String(e) });
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function loadStats() {
   try {
     const s = await fetch("/api/stats").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
@@ -288,6 +326,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadSample();
   });
   for (const b of document.querySelectorAll("[data-run]")) b.addEventListener("click", () => press(b.dataset.run));
+  $("#qx-go").addEventListener("click", qorexSign);
   refreshState();
   loadRuns();
   loadSample();

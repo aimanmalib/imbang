@@ -11,6 +11,7 @@ export const VAULT_ABI = parseAbi([
   "function mandatesCount() view returns (uint256)",
   "function mandateKey(uint256 i) view returns (bytes32)",
   "function mandateText(Terms t) view returns (string)",
+  "function mandateMessage(Terms t) view returns (bytes)",
   "function reportText(bytes32 key, uint256 n) view returns (string)",
   "error OverBudget(uint64 asked, uint64 left)",
   "error OverWattHours(uint64 asked, uint64 left)",
