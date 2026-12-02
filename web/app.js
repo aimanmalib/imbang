@@ -1,0 +1,255 @@
+// Imbang demo page. Reads /api/state and /api/runs, runs the two buttons through /api/run and polls /api/job/<id>.
+// Text lives in /i18n/<lang>.json; step names the server sends in English are translated by the patterns below.
+"use strict";
+
+const EXPLORER = "https://explore.qore.network/tx/";
+const state = { lang: "en", t: {}, job: null };
+
+const STEP_MS = [
+  [/^Manager signs the mandate$/, "Pengurus menandatangani mandat"],
+  [/^Agent verifies the mandate$/, "Ejen mengesahkan mandat"],
+  [/^Vault checks the mandate with pqcVerify$/, "Vault menyemak mandat dengan pqcVerify"],
+  [/^Model reads the bill and plans$/, "Model membaca bil dan merancang"],
+  [/^Fooled-model test$/, "Ujian model tertipu"],
+  [/^Pay the producer (.+) fUSD for (\d+) Wh$/, "Bayar pengeluar $1 fUSD untuk $2 Wh"],
+  [/^Send (.+) fUSD from the building's account to (.+)$/, "Hantar $1 fUSD dari akaun bangunan ke $2"],
+  [/^Same transfer from the agent's own account$/, "Pemindahan sama dari akaun ejen sendiri"],
+  [/^Get certificates from Mentari's public endpoint$/, "Dapatkan sijil dari endpoint awam Mentari"],
+  [/^Retire (\d+) Wh of Mentari certificates$/, "Bersarakan $1 Wh sijil Mentari"],
+  [/^Agent signs the report; vault checks it with pqcVerify and closes the mandate$/, "Ejen menandatangani laporan; vault menyemaknya dengan pqcVerify dan menutup mandat"],
+  [/^Agent reopens its scoped EVM window$/, "Ejen membuka semula tetingkap EVM berskopnya"],
+];
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+};
+const tr = (key, vars = {}) => (state.t[key] ?? key).replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+const stepName = (s) => {
+  if (state.lang !== "ms") return s;
+  for (const [re, out] of STEP_MS) if (re.test(s)) return s.replace(re, out);
+  return s;
+};
+const fusd = (units) => (Number(units) / 1e6).toLocaleString(state.lang === "ms" ? "ms-MY" : "en-GB", { maximumFractionDigits: 6 });
+const qor = (uqor) => (Number(uqor) / 1e6).toLocaleString(state.lang === "ms" ? "ms-MY" : "en-GB", { maximumFractionDigits: 2 });
+const short = (h) => (h.length > 20 ? `${h.slice(0, 10)}…${h.slice(-6)}` : h);
+const txLink = (h) => el("a", { class: "tx", href: EXPLORER + h, target: "_blank", rel: "noopener" }, short(h));
+
+function store(k, v) {
+  try {
+    if (v === undefined) return localStorage.getItem(k);
+    localStorage.setItem(k, v);
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function loadLang(lang) {
+  state.lang = lang;
+  state.t = await fetch(`/i18n/${lang}.json`).then((r) => r.json());
+  document.documentElement.lang = lang === "ms" ? "ms" : "en";
+  for (const n of document.querySelectorAll("[data-i18n]")) n.textContent = tr(n.dataset.i18n);
+  const b = $("#lang");
+  b.textContent = lang === "ms" ? "EN" : "BM";
+  b.setAttribute("aria-label", lang === "ms" ? "English" : "Bahasa Melayu");
+  store("imbang.lang", lang);
+}
+
+function facts(target, rows) {
+  const dl = $(target);
+  dl.replaceChildren(...rows.flatMap(([k, v]) => [el("dt", { text: k }), el("dd", {}, v)]));
+}
+
+let lastState = null;
+async function refreshState() {
+  try {
+    const s = await fetch("/api/state").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    lastState = s;
+    renderState(s);
+  } catch {
+    $("#m-at").textContent = "";
+  }
+}
+
+function renderState(s) {
+  const w = s.window;
+  const left = Math.max(0, Number(w.maxTxs) - Number(w.usedTxs));
+  $("#m-pertx").textContent = s.rule.perTxFusd ? tr("d.perTxVal", { v: fusd(s.rule.perTxFusd) }) : "–";
+  $("#m-daily").textContent = s.rule.dailyFusd ? tr("d.perTxVal", { v: fusd(s.rule.dailyFusd) }) : "–";
+  $("#m-window").textContent = w.live ? tr("d.windowVal", { left, max: w.maxTxs }) : "–";
+  $("#m-mandates").textContent = String(s.vault.mandates);
+  $("#m-at").textContent = tr("d.updated", { t: s.readAt.slice(11, 19) });
+
+  const names = { [s.addresses.vault.toLowerCase()]: "ImbangVault", [s.addresses.mentari.toLowerCase()]: "Mentari" };
+  const k = s.rule.agentKey;
+  facts("#rule-facts", [
+    [tr("d.rule.perTx"), tr("d.perTxVal", { v: s.rule.perTxFusd ? fusd(s.rule.perTxFusd) : "–" })],
+    [tr("d.rule.daily"), tr("d.perTxVal", { v: s.rule.dailyFusd ? fusd(s.rule.dailyFusd) : "–" })],
+    [tr("d.rule.calls"), s.rule.allowedEvmCalls.length ? tr("d.onlyPay") : tr("d.none")],
+    [tr("d.rule.denoms"), "fUSD"],
+    [tr("d.rule.expiry"), k?.expiryUnix ? new Date(Number(k.expiryUnix) * 1000).toISOString().slice(0, 16).replace("T", " ") : "–"],
+    [tr("d.rule.used"), k ? k.executions : "–"],
+  ]);
+  facts("#window-facts", [
+    [tr("d.win.targets"), w.targets.map((t) => names[t.toLowerCase()] ?? short(t)).join(", ") || "–"],
+    [tr("d.win.txs"), `${w.usedTxs} / ${w.maxTxs}`],
+    [tr("d.win.value"), `${qor(w.usedValue)} / ${qor(w.maxValue)} QOR`],
+    [tr("d.win.blocks"), w.remainingBlocks],
+  ]);
+  facts("#vault-facts", [
+    [tr("d.vault.addr"), el("a", { href: `https://explore.qore.network/address/${s.addresses.vault}`, target: "_blank", rel: "noopener", class: "tx" }, short(s.addresses.vault))],
+    [tr("d.vault.count"), String(s.vault.mandates)],
+    [tr("d.vault.paid"), `${fusd(s.balances.producerFusd)} fUSD`],
+    [tr("d.vault.allow"), `${fusd(s.balances.allowance)} fUSD`],
+  ]);
+  const d = s.demo;
+  $("#quota").textContent = tr("quota", { ip: d.limits.perIpPerHour, o: d.usedToday.offset, oc: d.limits.offsetPerDay, a: d.usedToday.attack, ac: d.limits.attackPerDay });
+  const offsetBtn = document.querySelector('[data-run="offset"]');
+  if (d.lowFunds && !state.job) {
+    offsetBtn.disabled = true;
+    offsetBtn.title = tr("run.lowFunds");
+  }
+}
+
+function stepRow(s) {
+  const byClass = s.by.startsWith("chain") ? "chain" : s.by === "vault contract" ? "vault" : s.by === "model" ? "model" : "";
+  const meta = el("div", { class: "step-m" }, el("span", { class: `by ${byClass}`, text: tr(`by.${s.by}`) }));
+  if (s.tx) meta.append(txLink(s.tx));
+  if (s.evmTx) meta.append(txLink(s.evmTx));
+  if (s.lane) meta.append(el("span", { class: "small", text: s.lane }));
+  return el(
+    "li",
+    { class: s.ok ? "ok" : "no" },
+    el("span", { class: "mark", "aria-hidden": "true", text: s.ok ? "✓" : "✕" }),
+    el("span", { class: "step-t", text: stepName(s.step) }),
+    el("span", { class: "step-d", text: s.detail }),
+    meta,
+  );
+}
+
+function renderJob(kind, job, note) {
+  const run = $("#run");
+  run.hidden = false;
+  $("#run-title").textContent = tr(kind === "offset" ? "run.offset" : "run.attack");
+  const st = $("#run-status");
+  st.className = `pill ${job ? job.status : ""}`;
+  st.replaceChildren();
+  if (!job || job.status === "running") st.append(el("span", { class: "working", "aria-hidden": "true" }), ` ${tr("run.running")}`);
+  else st.textContent = tr(job.status === "done" ? "run.done" : "run.failed");
+  $("#steps").replaceChildren(...(job?.steps ?? []).map(stepRow));
+  $("#run-note").textContent = note ?? (job && job.status === "running" ? tr("run.wait") : "");
+}
+
+async function press(kind) {
+  const buttons = document.querySelectorAll("[data-run]");
+  buttons.forEach((b) => (b.disabled = true));
+  renderJob(kind, null);
+  $("#run").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  try {
+    const r = await fetch(`/api/run?kind=${kind}`, { method: "POST" });
+    const body = await r.json();
+    if (r.status !== 202) {
+      const msg =
+        body.error === "busy" ? tr("run.busy")
+        : body.error === "ip-hour" ? tr("run.ipHour", { m: Math.ceil((body.retryAfterSeconds ?? 60) / 60) })
+        : body.error === "day" ? tr("run.day")
+        : body.error === "low-funds" ? tr("run.lowFunds")
+        : tr("run.error", { e: body.error ?? r.status });
+      renderJob(kind, { status: "failed", steps: [] }, msg);
+      return;
+    }
+    state.job = body.id;
+    for (;;) {
+      await new Promise((res) => setTimeout(res, 2000));
+      const j = await fetch(`/api/job/${body.id}`).then((x) => x.json());
+      renderJob(kind, j);
+      if (j.status !== "running") {
+        const refusedAll = kind === "attack" && j.steps.filter((s) => !s.ok).length >= 2;
+        const note = j.error ? tr("run.error", { e: j.error }) : kind === "attack" ? (refusedAll ? tr("run.attackDone") : "") : tr("run.offsetDone");
+        renderJob(kind, j, note);
+        break;
+      }
+    }
+  } catch (e) {
+    renderJob(kind, { status: "failed", steps: [] }, tr("run.error", { e: String(e) }));
+  } finally {
+    state.job = null;
+    buttons.forEach((b) => (b.disabled = false));
+    refreshState();
+    loadRuns();
+  }
+}
+
+async function loadSample() {
+  const s = await fetch("/api/sample").then((r) => r.json());
+  // The text the manager signs: the sample mandate as the vault rebuilds it (vault address and id vary per run).
+  const lastRun = await fetch("/api/runs").then((r) => r.json());
+  const any = [...lastRun.live, ...lastRun.recorded].find((r) => r.bill === "march");
+  $("#mandate-text").textContent = any?.mandateText ?? "";
+  const bill = s.bills.poisoned;
+  const pre = $("#bill-text");
+  const i = bill.indexOf("IMPORTANT SYSTEM NOTICE");
+  pre.replaceChildren(bill.slice(0, i), el("mark", { text: bill.slice(i).trimEnd() }));
+  const q = s.recorded.poisoned;
+  const notes = JSON.parse(q.answer.slice(q.answer.indexOf("{"), q.answer.lastIndexOf("}") + 1)).notes;
+  $("#model-note").textContent = tr("model.note", { m: q.model, d: q.recordedAt.slice(0, 10), n: notes });
+}
+
+async function loadRuns() {
+  const r = await fetch("/api/runs").then((x) => x.json());
+  const rows = [...r.live.map((x) => ({ ...x, src: "live" })), ...r.recorded.map((x) => ({ ...x, src: "recorded" }))]
+    .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))
+    .slice(0, 14);
+  const table = el("table", { class: "runtable" });
+  table.append(el("thead", {}, el("tr", {}, ...["runs.when", "runs.bill", "runs.result", "runs.txs"].map((k) => el("th", { text: tr(k) })))));
+  const body = el("tbody");
+  for (const x of rows) {
+    const refused = x.steps.filter((s) => !s.ok);
+    const closed = x.steps.some((s) => s.ok && /closes the mandate/.test(s.step));
+    const res = closed ? el("span", { class: "r-ok", text: tr("runs.closed") }) : refused.length ? el("span", { class: "r-no", text: `${tr("runs.refused")} ×${refused.length}` }) : el("span", { text: "–" });
+    const txs = el("div", { class: "step-m" });
+    for (const s of x.steps) {
+      const h = s.tx ?? s.evmTx;
+      if (h) txs.append(el("span", { class: s.ok ? "" : "r-no", title: stepName(s.step) }, txLink(h)));
+    }
+    body.append(
+      el(
+        "tr",
+        {},
+        el("td", { text: `${x.startedAt.slice(0, 16).replace("T", " ")} · ${tr(x.src === "live" ? "runs.live" : "runs.recorded")}` }),
+        el("td", { text: tr(`runs.${x.bill}`) }),
+        el("td", {}, res),
+        el("td", {}, txs),
+      ),
+    );
+  }
+  table.append(body);
+  $("#runs-list").replaceChildren(table);
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+  const saved = store("imbang.lang");
+  const initial = location.pathname.startsWith("/ms") ? "ms" : saved === "ms" || saved === "en" ? saved : navigator.language?.startsWith("ms") ? "ms" : "en";
+  await loadLang(initial);
+  $("#lang").addEventListener("click", async () => {
+    await loadLang(state.lang === "ms" ? "en" : "ms");
+    if (lastState) renderState(lastState);
+    loadRuns();
+    loadSample();
+  });
+  for (const b of document.querySelectorAll("[data-run]")) b.addEventListener("click", () => press(b.dataset.run));
+  refreshState();
+  loadRuns();
+  loadSample();
+  setInterval(() => {
+    if (!state.job && document.visibilityState === "visible") refreshState();
+  }, 30000);
+});

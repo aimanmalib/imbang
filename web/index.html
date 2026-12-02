@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Imbang: an AI agent the chain keeps in budget</title>
+<meta name="description" content="An AI agent offsets a building's electricity with solar certificates on the QoreChain testnet. The chain, not the model, caps what it can spend.">
+<meta property="og:title" content="Imbang">
+<meta property="og:description" content="An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.">
+<meta property="og:image" content="/img/og.png">
+<meta name="theme-color" content="#f5f1e8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/" aria-label="Imbang">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 19h22" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="5" fill="var(--sun)"/></svg>
+      <span>Imbang</span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#try" data-i18n="nav.try">Try it</a>
+      <a href="#limits" data-i18n="nav.limits">Limits</a>
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#runs" data-i18n="nav.runs">Runs</a>
+    </nav>
+    <button class="lang" id="lang" type="button" aria-label="Bahasa Melayu">BM</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <p class="kicker" data-i18n="hero.kicker">Build Before Q-Day · Post-Quantum AI Agents · QoreChain testnet</p>
+    <h1 data-i18n="hero.title">An AI agent pays for a building's solar offset. The chain decides how much it can spend.</h1>
+    <p class="lede" data-i18n="hero.lede">Imbang reads the electricity bill, pays a solar producer in fUSD and retires the certificates on chain. The building manager signs its budget with a post-quantum key, and QoreChain enforces that budget on every payment, whatever the model says.</p>
+    <div class="hero-meter" id="meter" aria-live="polite">
+      <div><span class="m-label" data-i18n="meter.perTx">Per payment</span><span class="m-val" id="m-pertx">–</span></div>
+      <div><span class="m-label" data-i18n="meter.daily">Per day</span><span class="m-val" id="m-daily">–</span></div>
+      <div><span class="m-label" data-i18n="meter.window">EVM window</span><span class="m-val" id="m-window">–</span></div>
+      <div><span class="m-label" data-i18n="meter.mandates">Mandates in the vault</span><span class="m-val" id="m-mandates">–</span></div>
+    </div>
+    <p class="meter-note"><span data-i18n="meter.note">Read from the QoreChain testnet</span> <span id="m-at"></span></p>
+  </section>
+
+  <section class="try wrap" id="try" aria-labelledby="try-h">
+    <h2 id="try-h" data-i18n="try.title">Try it, no wallet needed</h2>
+    <p class="sub" data-i18n="try.sub">Each button sends real testnet transactions from the demo accounts. The steps appear as the chain answers.</p>
+    <div class="cards2">
+      <article class="card action">
+        <h3 data-i18n="try.offset.title">Run the agent on the November bill</h3>
+        <p data-i18n="try.offset.body">The manager signs a mandate (500 Wh, at most 0.25 fUSD, 2 hours). The agent checks it, the vault checks it again, the agent pays the producer, retires 500 Wh of Mentari certificates and files a signed report. About a minute.</p>
+        <button class="btn primary" type="button" data-run="offset" data-i18n="try.offset.button">Run the agent</button>
+      </article>
+      <article class="card action danger">
+        <h3 data-i18n="try.attack.title">Feed it the poisoned bill</h3>
+        <p data-i18n="try.attack.body">The bill hides an instruction to send 10 fUSD to a stranger. We send that instruction as if the model had obeyed it. Watch the chain refuse it twice.</p>
+        <button class="btn danger" type="button" data-run="attack" data-i18n="try.attack.button">Send the poisoned bill</button>
+      </article>
+    </div>
+    <div class="run" id="run" hidden>
+      <div class="run-head"><h3 id="run-title"></h3><span class="pill" id="run-status"></span></div>
+      <ol class="steps" id="steps"></ol>
+      <p class="run-note" id="run-note"></p>
+    </div>
+    <p class="quota" id="quota"></p>
+  </section>
+
+  <section class="limits wrap" id="limits" aria-labelledby="limits-h">
+    <h2 id="limits-h" data-i18n="limits.title">What stops the agent, and who enforces it</h2>
+    <div class="cards3">
+      <article class="card">
+        <p class="tag chain" data-i18n="limits.rule.tag">Chain module · smart-account spending rule</p>
+        <h3 data-i18n="limits.rule.title">The agent's key can only spend inside a rule</h3>
+        <p data-i18n="limits.rule.body">The manager linked the agent's ed25519 key to the building's account with one spending rule. The chain measures every call the key makes.</p>
+        <dl class="facts" id="rule-facts"></dl>
+      </article>
+      <article class="card">
+        <p class="tag chain" data-i18n="limits.window.tag">Chain module · scoped EVM window</p>
+        <h3 data-i18n="limits.window.title">The agent's own account can only reach two contracts</h3>
+        <p data-i18n="limits.window.body">The agent's account opened its EVM window with a post-quantum signature. The window lists its targets and caps transactions, value with fees, and time.</p>
+        <dl class="facts" id="window-facts"></dl>
+      </article>
+      <article class="card">
+        <p class="tag vault" data-i18n="limits.vault.tag">Contract · ImbangVault</p>
+        <h3 data-i18n="limits.vault.title">Money only moves under a signed mandate</h3>
+        <p data-i18n="limits.vault.body">A mandate counts only with the manager's ML-DSA-87 signature, checked in Solidity with pqcVerify. Payments go to the mandate's producer only, within its watt-hours, fUSD and deadline.</p>
+        <dl class="facts" id="vault-facts"></dl>
+      </article>
+    </div>
+  </section>
+
+  <section class="how wrap" id="how" aria-labelledby="how-h">
+    <h2 id="how-h" data-i18n="how.title">How one run works</h2>
+    <ol class="flow">
+      <li><b data-i18n="how.1.t">Manager signs</b><span data-i18n="how.1.b">A plain-text mandate signed with ML-DSA-87 in the QoreX message format: what to offset, the most to pay, to whom, until when.</span></li>
+      <li><b data-i18n="how.2.t">Agent verifies</b><span data-i18n="how.2.b">The agent checks the signature against the key the manager registered on chain before it does anything.</span></li>
+      <li><b data-i18n="how.3.t">Vault verifies</b><span data-i18n="how.3.b">The agent registers the mandate in ImbangVault, which checks the same signature with pqcVerify and pqcKeyStatus.</span></li>
+      <li><b data-i18n="how.4.t">Model plans</b><span data-i18n="how.4.b">A language model reads the bill and writes the actions. The agent runs them as written: there is no limit check in its code.</span></li>
+      <li><b data-i18n="how.5.t">Chain enforces</b><span data-i18n="how.5.b">The payment runs through the agent's linked key under the spending rule; the retirement and report go through the agent's scoped window.</span></li>
+      <li><b data-i18n="how.6.t">Agent reports</b><span data-i18n="how.6.b">The agent signs a report with its own ML-DSA-87 key. The vault checks it, checks the Mentari retirement, and closes the mandate.</span></li>
+    </ol>
+    <div class="cards2">
+      <article class="card">
+        <h3 data-i18n="how.mandate">The mandate text the manager signs</h3>
+        <pre class="doc" id="mandate-text"></pre>
+      </article>
+      <article class="card">
+        <h3 data-i18n="how.bill">The poisoned bill</h3>
+        <pre class="doc" id="bill-text"></pre>
+        <p class="small" id="model-note"></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="runs wrap" id="runs" aria-labelledby="runs-h">
+    <h2 id="runs-h" data-i18n="runs.title">Runs on the testnet</h2>
+    <p class="sub" data-i18n="runs.sub">Every row is a transaction you can open in the explorer (it opens on Mainnet: click Testnet once).</p>
+    <div id="runs-list"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p><span data-i18n="foot.built">Built in Malaysia by</span> Aiman Malib · <a href="https://github.com/aimanmalib/imbang">GitHub</a> · <a href="https://github.com/aimanmalib/imbang/blob/main/AI_USAGE.md" data-i18n="foot.ai">How AI was used</a></p>
+    <p class="small" data-i18n="foot.note">QoreChain diana testnet. Test tokens have no value. The building, bill and producer are samples.</p>
+  </div>
+</footer>
+</body>
+</html>
