@@ -3,12 +3,10 @@
  * The phrase, the seed and private keys are never printed or logged.
  */
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { SECRETS } from "./src/paths.js";
 import { ROLE_INDEX, account, agentKey, createSecretsFile, readSecretsFile, type Role } from "./src/accounts.js";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
-export const SECRETS = process.env.IMBANG_SECRETS ?? join(root, "state", "secrets.json");
+
 
 async function main(): Promise<void> {
   if (!existsSync(SECRETS)) {

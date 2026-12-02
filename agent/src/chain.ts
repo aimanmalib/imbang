@@ -28,6 +28,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { AgentKey } from "./accounts.js";
+import { registryWithConvert } from "./convert.js";
 
 /**
  * Everything Imbang sends to or reads from the QoreChain testnet, over the public REST and EVM JSON-RPC endpoints.
@@ -123,7 +124,7 @@ export class Chain {
     const seq = await this.account(acc.cosmos);
     if (!seq) throw new Error(`${acc.cosmos} has no funds yet`);
     const signBytesVersion = await resolveSignBytesVersion({ chainId: this.net.chainId, rest: this.net.rest });
-    const signer = new EthNativeSigner(acc, { signMode: mode, signBytesVersion });
+    const signer = new EthNativeSigner(acc, { signMode: mode, signBytesVersion, registry: registryWithConvert() });
     const fee = {
       amount: [{ denom: this.net.denom, amount: String(Math.ceil(gas * this.net.gasPriceUqor)) }],
       gas: String(gas),
@@ -250,15 +251,15 @@ export class Chain {
    */
   async evmTx(
     acc: UnifiedAccount,
-    call: { to: Address; data: Hex; gas: bigint },
-  ): Promise<{ hash: Hex | null; refused: string | null; status: "success" | "reverted" | null; block: bigint | null; gasUsed: bigint | null }> {
+    call: { to: Address | null; data: Hex; gas: bigint },
+  ): Promise<{ hash: Hex | null; refused: string | null; status: "success" | "reverted" | null; block: bigint | null; gasUsed: bigint | null; contract: Address | null }> {
     const signer = privateKeyToAccount(acc.privateKey as Hex);
     const nonce = await this.evm.getTransactionCount({ address: signer.address, blockTag: "pending" });
     const gasPrice = await this.evm.getGasPrice();
     const raw = await signer.signTransaction({
       chainId: this.net.evmChainId,
       type: "legacy",
-      to: call.to,
+      ...(call.to ? { to: call.to } : {}),
       data: call.data,
       gas: call.gas,
       gasPrice,
@@ -270,10 +271,10 @@ export class Chain {
       hash = await this.evm.sendRawTransaction({ serializedTransaction: raw });
     } catch (e) {
       const m = e instanceof Error ? (e as { details?: string }).details ?? e.message : String(e);
-      return { hash: null, refused: m, status: null, block: null, gasUsed: null };
+      return { hash: null, refused: m, status: null, block: null, gasUsed: null, contract: null };
     }
     const r = await this.evm.waitForTransactionReceipt({ hash, timeout: 90_000 });
-    return { hash, refused: null, status: r.status, block: r.blockNumber, gasUsed: r.gasUsed };
+    return { hash, refused: null, status: r.status, block: r.blockNumber, gasUsed: r.gasUsed, contract: r.contractAddress ?? null };
   }
 }
 

@@ -1,0 +1,18 @@
+{
+  "what": "ImbangVault deployed by the manager inside a one-transaction EVM window with no targets, then the window closed",
+  "vault": "0x3c590d2217018ec52c06f4717475698018c42561",
+  "deployTx": "0xf552d54af45b8b55b25a84041545769b3fcb599bbe5b5c473da3122d0b180398",
+  "block": "11143673",
+  "gasUsed": "2520093",
+  "openWindowTx": "1F2C2621DC3E90BAE2A7ECAC30839F4895D82CAD64778DE3C72238BEA8EE05D6",
+  "closeWindowTx": "7CA254404DE8676A1F9C69BA72CBCB7F775D440760BDC16CFF93F38F1EF1E0CE",
+  "constructor": {
+    "fusd": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+    "mentari": "0xF5cb2c6048a7CE8c5A7ACcc66eB8efc33942a448",
+    "chainName": "qorechain-diana"
+  },
+  "deployer": {
+    "cosmos": "qor1wfytkq8aqdf9w0553htauu7gs0dmw9m9t5xzt3",
+    "evm": "0x7248Bb00FD0352573e948dD7De73C883DbB71765"
+  }
+}

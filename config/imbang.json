@@ -1,0 +1,18 @@
+{
+  "network": {
+    "chainId": "qorechain-diana",
+    "evmChainId": 9800,
+    "rest": "https://api-testnet.qore.host",
+    "evmRpc": "https://evm-testnet.qore.host",
+    "denom": "uqor",
+    "gasPriceUqor": 0.15,
+    "explorerTx": "https://explore.qore.network/tx/"
+  },
+  "contracts": {
+    "_comment": "fUSD: the fest's test stablecoin (6 decimals, FAQ). mentari: Mentari certificate contract (public). vault: set by `pnpm deploy-vault`.",
+    "fusd": "0x97143B771D34ddb9130b807b135Ae675A5a963CA",
+    "mentari": "0xF5cb2c6048a7CE8c5A7ACcc66eB8efc33942a448",
+    "vault": "0x3c590d2217018ec52c06f4717475698018c42561"
+  },
+  "mentariApi": "https://mentari.sasateguh.com"
+}
