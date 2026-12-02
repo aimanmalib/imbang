@@ -2,7 +2,7 @@
   "_comment": "Demo site limits. Every press sends real testnet transactions paid from the demo accounts, so they are rationed. perIpPerHour counts both buttons. offsetPerDay / attackPerDay are site-wide (UTC day). One job runs at a time; a press while one runs is told to wait. offsetPerDay + the scheduled offset runs per day must stay within the spending rule's daily fUSD cap (config/imbang.json spendingRule.fusdDaily) divided by one run's payment (0.2 fUSD): 3 / 0.2 = 15 = 7 site + 8 scheduled (every 3 hours).",
   "perIpPerHour": 4,
   "offsetPerDay": 7,
-  "attackPerDay": 60,
+  "attackPerDay": 24,
   "jobTimeoutSeconds": 240,
   "stateCacheSeconds": 15,
   "mandate": {
@@ -16,7 +16,8 @@
     "_comment": "Below these the run button is switched off with a message instead of failing half way. uqor = 1e-6 QOR; fUSD in base units.",
     "agentUqor": "1500000",
     "managerUqor": "500000",
-    "managerFusd": "1000000"
+    "managerFusd": "1000000",
+    "allowanceFusd": "500000"
   },
   "window": {
     "_comment": "The server reopens the agent's window (a hybrid-signed tx from the agent's own account) when fewer than this many txs or blocks are left.",

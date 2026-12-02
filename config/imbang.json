@@ -34,7 +34,7 @@
     "permissions": [
       "evm"
     ],
-    "expiryDays": 7,
+    "expiryDays": 16,
     "uqorPerTx": "1",
     "uqorDaily": "1",
     "allowedCalls": [
@@ -47,6 +47,6 @@
   },
   "approveFusd": {
     "_comment": "fUSD allowance the manager gives the vault. Vault v2 pulls each mandate's budget (maxFusd) into escrow at registration and returns what was not paid when the mandate closes; this allowance is the total the vault can ever pull.",
-    "amount": "60000000"
+    "amount": "120000000"
   }
 }

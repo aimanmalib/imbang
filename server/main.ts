@@ -53,11 +53,13 @@ async function state(fresh = false): Promise<ChainState> {
 }
 
 /** Why the offset button cannot run now, or null. */
-function lowFunds(s: ChainState): string | null {
+function lowFunds(s: ChainState, kind: Kind = "offset"): string | null {
   const l = limits.lowBalance;
   if (BigInt(s.balances.agentUqor) < BigInt(l.agentUqor)) return "agent-qor";
+  if (kind === "attack") return null; // a poisoned bill costs only the agent's relay fee
   if (BigInt(s.balances.managerUqor) < BigInt(l.managerUqor)) return "manager-qor";
   if (BigInt(s.balances.managerFusd) < BigInt(l.managerFusd)) return "manager-fusd";
+  if (BigInt(s.balances.allowance) < BigInt(l.allowanceFusd)) return "vault-allowance";
   return null;
 }
 
@@ -240,10 +242,8 @@ const server = createServer(async (req, res) => {
       if (!parts) return send(res, 503, { error: "no-keys" });
       const kind = url.searchParams.get("kind");
       if (kind !== "offset" && kind !== "attack") return send(res, 400, { error: "kind must be offset or attack" });
-      if (kind === "offset") {
-        const low = lowFunds(await state(true));
-        if (low) return send(res, 503, { error: "low-funds", which: low });
-      }
+      const low = lowFunds(await state(true), kind);
+      if (low) return send(res, 503, { error: "low-funds", which: low });
       const job = jobs.start(kind, clientIp(req));
       if (isRefusal(job)) return send(res, 429, { error: job.reason, retryAfterSeconds: job.retryAfterSeconds }, { "retry-after": String(job.retryAfterSeconds) });
       void runJob(kind, job);
