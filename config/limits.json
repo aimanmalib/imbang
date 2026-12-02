@@ -1,7 +1,7 @@
 {
-  "_comment": "Demo site limits. Every press sends real testnet transactions paid from the demo accounts, so they are rationed. perIpPerHour counts both buttons. offsetPerDay / attackPerDay are site-wide (UTC day). One job runs at a time; a press while one runs is told to wait.",
+  "_comment": "Demo site limits. Every press sends real testnet transactions paid from the demo accounts, so they are rationed. perIpPerHour counts both buttons. offsetPerDay / attackPerDay are site-wide (UTC day). One job runs at a time; a press while one runs is told to wait. offsetPerDay + the scheduled offset runs per day must stay within the spending rule's daily fUSD cap (config/imbang.json spendingRule.fusdDaily) divided by one run's payment (0.2 fUSD): 3 / 0.2 = 15 = 7 site + 8 scheduled (every 3 hours).",
   "perIpPerHour": 4,
-  "offsetPerDay": 24,
+  "offsetPerDay": 7,
   "attackPerDay": 60,
   "jobTimeoutSeconds": 240,
   "stateCacheSeconds": 15,
@@ -25,5 +25,12 @@
   },
   "deploy": {
     "freezeAfter": "2026-12-02T23:59:00Z"
-  }
+  },
+  "schedule": {
+    "_comment": "The agent runs by itself on the server: one offset run (November bill) and one poisoned-bill run every everyMinutes, from the first tick after start, until `until`. A run that finds a job in progress waits for the next minute.",
+    "enabled": true,
+    "everyMinutes": 180,
+    "until": "2026-12-16T23:59:00Z"
+  },
+  "statsCacheSeconds": 600
 }

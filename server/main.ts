@@ -9,14 +9,16 @@ import { extname, join, normalize, resolve } from "node:path";
 import { getAddress } from "viem";
 import { account, agentKey, readSecretsFile } from "../agent/src/accounts.js";
 import { Chain } from "../agent/src/chain.js";
-import { NETWORK } from "../agent/src/config.js";
+import { CONTRACTS, NETWORK } from "../agent/src/config.js";
 import { ROOT, SECRETS } from "../agent/src/paths.js";
 import { runAgent, type RunResult } from "../agent/src/run.js";
 import { AGENT_WINDOW } from "../agent/src/settings.js";
 import { Jobs, isRefusal, type Kind } from "./jobs.js";
 import { readState, type ChainState } from "./state.js";
+import { readStats, type ChainStats } from "./stats.js";
 
-const limits = JSON.parse(readFileSync(join(ROOT, "config/limits.json"), "utf8"));
+// IMBANG_LIMITS: another limits file (local tests run with the schedule off).
+const limits = JSON.parse(readFileSync(process.env.IMBANG_LIMITS ?? join(ROOT, "config/limits.json"), "utf8"));
 const PORT = Number(process.env.PORT ?? 8080);
 const HOST = process.env.HOST ?? "127.0.0.1";
 const WEB = resolve(process.env.IMBANG_WEB ?? join(ROOT, "web"));
@@ -65,8 +67,8 @@ async function ensureWindow(): Promise<string | null> {
   return r.code === 0 ? r.hash : null;
 }
 
-async function runJob(kind: Kind, job: ReturnType<Jobs["start"]>) {
-  if (isRefusal(job)) return;
+async function runJob(kind: Kind, job: ReturnType<Jobs["start"]> | null) {
+  if (!job || isRefusal(job)) return;
   try {
     if (kind === "offset") {
       const reopened = await ensureWindow();
@@ -84,7 +86,7 @@ async function runJob(kind: Kind, job: ReturnType<Jobs["start"]>) {
       priceFusdPerKwh: m.priceFusdPerKwh,
       onStep: (s) => job.steps.push(s),
     });
-    writeFileSync(join(DATA, "live", `${result.startedAt.replace(/[:.]/g, "-")}-${kind}.json`), JSON.stringify({ kind, ...result }, null, 2) + "\n");
+    writeFileSync(join(DATA, "live", `${result.startedAt.replace(/[:.]/g, "-")}-${kind}.json`), JSON.stringify({ kind, scheduled: !!job.scheduled, ...result }, null, 2) + "\n");
     jobs.finish(job, { result });
   } catch (e) {
     jobs.finish(job, { error: e instanceof Error ? e.message.slice(0, 400) : String(e) });
@@ -102,7 +104,7 @@ function listRuns(dir: string, source: "recorded" | "live", max: number) {
     .slice(0, max)
     .map((f) => {
       const r = JSON.parse(readFileSync(join(dir, f), "utf8"));
-      return { source, file: f, startedAt: r.startedAt, bill: r.bill, note: r.note ?? null, steps: r.steps, mandateKey: r.mandate?.key, mandateText: r.mandate?.text ?? null };
+      return { source, scheduled: !!r.scheduled, file: f, startedAt: r.startedAt, bill: r.bill, note: r.note ?? null, steps: r.steps, mandateKey: r.mandate?.key, mandateText: r.mandate?.text ?? null };
     });
 }
 
@@ -177,6 +179,10 @@ const server = createServer(async (req, res) => {
       const s = await state();
       return send(res, 200, { ...s, demo: { busy: jobs.busy(), usedToday: jobs.usedToday(), limits: { perIpPerHour: limits.perIpPerHour, offsetPerDay: limits.offsetPerDay, attackPerDay: limits.attackPerDay }, lowFunds: lowFunds(s) } });
     }
+    if (path === "/api/stats" && req.method === "GET") {
+      if (!parts) return send(res, 503, { error: "no-keys" });
+      return send(res, 200, { ...(await stats()), schedule: scheduleInfo() });
+    }
     if (path === "/api/runs" && req.method === "GET") {
       return send(res, 200, { live: listRuns(join(DATA, "live"), "live", 12), recorded: listRuns(join(EVIDENCE, "runs"), "recorded", 20) });
     }
@@ -230,5 +236,52 @@ const server = createServer(async (req, res) => {
     return send(res, 502, { error: e instanceof Error ? e.message.slice(0, 300) : "error" });
   }
 });
+
+// ---------------------------------------------------------------- stats and the schedule
+
+let statsCache: { at: number; value: ChainStats } | null = null;
+async function stats(): Promise<ChainStats> {
+  if (statsCache && Date.now() - statsCache.at < limits.statsCacheSeconds * 1000) return statsCache.value;
+  const value = await readStats(chain, CONTRACTS.vault!, parts!.manager.cosmos, parts!.agent.cosmos);
+  statsCache = { at: Date.now(), value };
+  return value;
+}
+
+/** The last scheduled run of each kind, from the server's run records (so a restart keeps the rhythm). */
+function lastScheduled(kind: Kind): number {
+  const dir = join(DATA, "live");
+  let last = 0;
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(`-${kind}.json`))) {
+    try {
+      const r = JSON.parse(readFileSync(join(dir, f), "utf8"));
+      if (r.scheduled) last = Math.max(last, Date.parse(r.startedAt));
+    } catch {
+      /* a half-written file is skipped */
+    }
+  }
+  return last;
+}
+
+function scheduleInfo() {
+  const sc = limits.schedule;
+  const every = sc.everyMinutes * 60_000;
+  const next = (k: Kind) => new Date(Math.max(Date.now(), lastScheduled(k) + every)).toISOString();
+  return { enabled: !!sc.enabled && Date.now() < Date.parse(sc.until), everyMinutes: sc.everyMinutes, until: sc.until, nextOffset: next("offset"), nextAttack: next("attack") };
+}
+
+function tick() {
+  const sc = limits.schedule;
+  if (!parts || !sc.enabled || Date.now() >= Date.parse(sc.until)) return;
+  for (const kind of ["offset", "attack"] as Kind[]) {
+    if (Date.now() - lastScheduled(kind) < sc.everyMinutes * 60_000) continue;
+    if (cached && lowFunds(cached.state)) return; // the demo accounts are low: stop until funded
+    const job = jobs.startScheduled(kind);
+    if (!job) return; // busy: try again next minute
+    void runJob(kind, job);
+    return; // one job per tick
+  }
+}
+setInterval(tick, 60_000).unref();
+setTimeout(tick, 20_000).unref();
 
 server.listen(PORT, HOST, () => console.log(`imbang on http://${HOST}:${PORT} (keys ${parts ? "loaded" : "missing"})`));

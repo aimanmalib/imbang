@@ -5,7 +5,7 @@
 <p align="center"><a href="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml"><img src="https://github.com/aimanmalib/imbang/actions/workflows/ci.yml/badge.svg" alt="CI"></a> <a href="LICENSE"><img src="https://img.shields.io/badge/licence-Apache--2.0-blue" alt="Licence: Apache-2.0"></a> <img src="https://img.shields.io/badge/QoreChain-diana%20testnet-22357e" alt="QoreChain diana testnet"></p>
 
 <p align="center"><b>An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.</b><br>
-<a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>▶︎ demo video, 95 s</b></a> · <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="docs/deck.pdf">slides (PDF)</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
+<a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>▶︎ demo video, 95 s</b></a> · <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#running-by-itself">running by itself</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="docs/deck.pdf">slides (PDF)</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
 Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents.</p>
 
 <p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (95 s, narrated, subtitles)</p>
@@ -39,7 +39,16 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 > - The poisoned payment of 10 fUSD was refused by the spending rule, with the chain's message
 >   `per-tx limit 1000000erc20/0x9714…63CA exceeded (attempted 10000000): spending limit exceeded`, and refused again by the EVM window.
 > - `pnpm verify` re-checks all of it from public endpoints with no keys: 29 of 29 checks passed ([`verify.json`](evidence/verify.json)).
-> - 37 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 10 unit tests, 10 browser tests in Chromium and WebKit (iPhone 13).
+> - 37 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 12 unit tests, 12 browser tests in Chromium and WebKit (iPhone 13).
+
+## Running by itself
+
+The agent does not wait for a button. The demo server starts one offset run and one poisoned-bill run every 3 hours
+until 16 December 2026 ([`config/limits.json`](config/limits.json) `schedule`; decision D9). The "Running by itself"
+panel at the top of the site counts its work from the chain, not from the server: mandates signed and closed,
+watt-hours retired and fUSD paid (read from `ImbangVault`), payments the chain refused (the chain's own
+`abstractaccount_execution_failed` events on the building's account) and the agent's transactions the chain verified
+as ML-DSA-87 signed. The same numbers are at <https://imbang.sasateguh.com/api/stats>.
 
 ## Check it in 3 steps
 
@@ -215,8 +224,8 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 | Suite | Count | What it covers |
 |---|---|---|
 | Foundry | 37 | `ImbangVault`: signed mandates (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (fUSD only reaches the producer and never above the caps; nothing is paid under a closed mandate) |
-| vitest | 10 | message text and signatures, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits |
-| Playwright | 10 | 5 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll |
+| vitest | 12 | message text and signatures, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons |
+| Playwright | 12 | 6 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel |
 | `pnpm verify` | 29 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria

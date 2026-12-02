@@ -15,6 +15,8 @@ export interface Job {
   steps: Step[];
   result?: RunResult;
   error?: string;
+  /** Started by the server's schedule, not by a visitor. */
+  scheduled?: boolean;
 }
 
 export interface Limits {
@@ -62,6 +64,16 @@ export class Jobs {
     this.#jobs.set(job.id, job);
     this.#running = job;
     // Keep the map small: the last 200 jobs.
+    if (this.#jobs.size > 200) this.#jobs.delete(this.#jobs.keys().next().value!);
+    return job;
+  }
+
+  /** A run the server starts by itself on its schedule: no IP allowance and no site day cap, only one job at a time. */
+  startScheduled(kind: Kind): Job | null {
+    if (this.#running) return null;
+    const job: Job = { id: randomUUID(), kind, status: "running", startedAt: new Date(this.now()).toISOString(), steps: [], scheduled: true };
+    this.#jobs.set(job.id, job);
+    this.#running = job;
     if (this.#jobs.size > 200) this.#jobs.delete(this.#jobs.keys().next().value!);
     return job;
   }

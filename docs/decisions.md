@@ -39,3 +39,17 @@ poisoned bills per UTC day; the run button pauses below set balances (`config/li
 ## D8. Certificates come from Mentari's public grant (11:22)
 Imbang calls Mentari's public endpoint like any visitor, so it does not touch Mentari's keys or contract. Undo: buy
 certificates with `Mentari.transfer` from a producer that holds them.
+
+## D9. The agent runs by itself (14:40, after the independent review)
+A press-only demo showed the mechanism but not an agent at work. The server now starts one offset run and one
+poisoned-bill run every 3 hours until 16 December (`config/limits.json` `schedule`), through the same job queue as the
+buttons, so a scheduled run never overlaps a press. Runs stop by themselves when the demo accounts fall below the
+low-balance lines. The site's daily cap is 7 runs so that 7 + 8 scheduled runs stay within the spending rule's 3 fUSD
+a day (15 payments of 0.2 fUSD); a payment the chain still refuses on its daily cap is shown as the limit working.
+Undo: `schedule.enabled: false` and restore `offsetPerDay`.
+
+## D10. The panel counts from the chain, not from the server (14:40)
+`/api/stats` reads the vault (mandates, closed, watt-hours, fUSD paid), the chain's `abstractaccount_execution_failed`
+events on the manager's account (refusals by reason) and the agent account's transactions (`pqc_hybrid_verify`
+verified). Window refusals at broadcast leave no transaction, so the panel does not count them and says so.
+Undo: remove the route and the panel.

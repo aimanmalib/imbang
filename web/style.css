@@ -156,3 +156,14 @@ h3 { font-size: 18px; margin: 0 0 8px; line-height: 1.3; }
 
 .foot { margin-top: 48px; border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
 .foot p { margin: 0 0 6px; }
+
+.auto { margin-top: 20px; background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); }
+.auto-k { margin: 0 0 4px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--ok-bg); }
+.auto-s { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.auto-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
+.auto-grid div { min-width: 0; }
+.auto-grid dt { font-size: 12px; color: var(--muted); }
+.auto-grid dd { margin: 2px 0 0; font: 600 20px var(--mono); overflow-wrap: anywhere; }
+@media (max-width: 900px) { .auto-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .auto-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

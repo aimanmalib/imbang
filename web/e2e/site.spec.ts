@@ -5,6 +5,7 @@ const fx = (n: string) => readFileSync(new URL(`./fixtures/${n}`, import.meta.ur
 
 async function mockApi(page: Page) {
   await page.route("**/api/state", (r) => r.fulfill({ contentType: "application/json", body: fx("state.json") }));
+  await page.route("**/api/stats", (r) => r.fulfill({ contentType: "application/json", body: fx("stats.json") }));
   await page.route("**/api/run?kind=attack", (r) => r.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify({ id: "7af255c2-3761-499a-aac6-39f12c6d889a" }) }));
   await page.route("**/api/run?kind=offset", (r) => r.fulfill({ status: 429, contentType: "application/json", body: JSON.stringify({ error: "ip-hour", retryAfterSeconds: 600 }) }));
   await page.route("**/api/job/*", (r) => r.fulfill({ contentType: "application/json", body: fx("job-attack.json") }));
@@ -56,4 +57,13 @@ test("no horizontal scroll", async ({ page }) => {
   await expect(page.locator("#m-pertx")).toHaveText("1 fUSD");
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(over).toBeLessThanOrEqual(0);
+});
+
+test("the running-by-itself panel shows counts read from the chain", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.locator("#auto")).toBeVisible();
+  await expect(page.locator("#auto-grid")).toContainText("Payments the chain refused");
+  await expect(page.locator("#auto-grid dd").nth(2)).toHaveText("2,000");
+  await expect(page.locator("#m-window")).toContainText("txs used");
 });

@@ -84,7 +84,8 @@ function renderState(s) {
   const left = Math.max(0, Number(w.maxTxs) - Number(w.usedTxs));
   $("#m-pertx").textContent = s.rule.perTxFusd ? tr("d.perTxVal", { v: fusd(s.rule.perTxFusd) }) : "–";
   $("#m-daily").textContent = s.rule.dailyFusd ? tr("d.perTxVal", { v: fusd(s.rule.dailyFusd) }) : "–";
-  $("#m-window").textContent = w.live ? tr("d.windowVal", { left, max: w.maxTxs }) : "–";
+  $("#m-window").textContent = w.live ? tr("d.windowUsed", { used: w.usedTxs, max: w.maxTxs }) : "–";
+  void left;
   $("#m-mandates").textContent = String(s.vault.mandates);
   $("#m-at").textContent = tr("d.updated", { t: s.readAt.slice(11, 19) });
 
@@ -173,7 +174,8 @@ async function press(kind) {
       renderJob(kind, j);
       if (j.status !== "running") {
         const refusedAll = kind === "attack" && j.steps.filter((s) => !s.ok).length >= 2;
-        const note = j.error ? tr("run.error", { e: j.error }) : kind === "attack" ? (refusedAll ? tr("run.attackDone") : "") : tr("run.offsetDone");
+        const dailyCap = j.steps.some((s) => !s.ok && /daily limit|daily .*exceeded/i.test(s.detail));
+        const note = j.error ? tr("run.error", { e: j.error }) : dailyCap ? tr("run.dailyCap") : kind === "attack" ? (refusedAll ? tr("run.attackDone") : "") : tr("run.offsetDone");
         renderJob(kind, j, note);
         break;
       }
@@ -185,6 +187,30 @@ async function press(kind) {
     buttons.forEach((b) => (b.disabled = false));
     refreshState();
     loadRuns();
+    loadStats();
+  }
+}
+
+async function loadStats() {
+  try {
+    const s = await fetch("/api/stats").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    const sc = s.schedule;
+    $("#auto-sched").textContent = sc.enabled
+      ? tr("auto.sched", { h: sc.everyMinutes / 60, until: sc.until.slice(0, 10), next: [sc.nextOffset, sc.nextAttack].sort()[0].slice(11, 16) })
+      : "";
+    const cells = [
+      ["auto.mandates", String(s.mandates)],
+      ["auto.closed", String(s.closed)],
+      ["auto.wh", Number(s.whRetired).toLocaleString("en-GB")],
+      ["auto.fusd", fusd(s.fusdPaid)],
+      ["auto.refused", String(s.refusals.total)],
+      ["auto.hybrid", `${s.agentTxs.hybridVerified}`],
+    ];
+    $("#auto-grid").replaceChildren(...cells.map(([k, v]) => el("div", {}, el("dt", { text: tr(k) }), el("dd", { text: v }))));
+    $("#auto-note").textContent = tr("auto.note");
+    $("#auto").hidden = false;
+  } catch {
+    $("#auto").hidden = true;
   }
 }
 
@@ -205,7 +231,15 @@ async function loadSample() {
 
 async function loadRuns() {
   const r = await fetch("/api/runs").then((x) => x.json());
-  const rows = [...r.live.map((x) => ({ ...x, src: "live" })), ...r.recorded.map((x) => ({ ...x, src: "recorded" }))]
+  // A site press is also copied into the repository's evidence: show each mandate once, as the site press.
+  const seen = new Set();
+  const rows = [...r.live.map((x) => ({ ...x, src: x.scheduled ? "scheduled" : "live" })), ...r.recorded.map((x) => ({ ...x, src: "recorded" }))]
+    .filter((x) => {
+      const id = x.mandateKey ?? x.file;
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
     .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))
     .slice(0, 14);
   const table = el("table", { class: "runtable" });
@@ -214,7 +248,11 @@ async function loadRuns() {
   for (const x of rows) {
     const refused = x.steps.filter((s) => !s.ok);
     const closed = x.steps.some((s) => s.ok && /closes the mandate/.test(s.step));
-    const res = closed ? el("span", { class: "r-ok", text: tr("runs.closed") }) : refused.length ? el("span", { class: "r-no", text: `${tr("runs.refused")} ×${refused.length}` }) : el("span", { text: "–" });
+    const res =
+      closed && refused.length ? el("span", { class: "r-ok", text: tr("runs.paidRefused", { n: refused.length }) })
+      : closed ? el("span", { class: "r-ok", text: tr("runs.closed") })
+      : refused.length ? el("span", { class: "r-no", text: `${tr("runs.refused")} ×${refused.length}` })
+      : el("span", { text: "–" });
     const txs = el("div", { class: "step-m" });
     for (const s of x.steps) {
       const h = s.tx ?? s.evmTx;
@@ -224,7 +262,7 @@ async function loadRuns() {
       el(
         "tr",
         {},
-        el("td", { text: `${x.startedAt.slice(0, 16).replace("T", " ")} · ${tr(x.src === "live" ? "runs.live" : "runs.recorded")}` }),
+        el("td", { text: `${x.startedAt.slice(0, 16).replace("T", " ")} · ${tr(x.src === "live" ? "runs.live" : x.src === "scheduled" ? "runs.scheduled" : "runs.recorded")}` }),
         el("td", { text: tr(`runs.${x.bill}`) }),
         el("td", {}, res),
         el("td", {}, txs),
@@ -243,12 +281,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     await loadLang(state.lang === "ms" ? "en" : "ms");
     if (lastState) renderState(lastState);
     loadRuns();
+    loadStats();
     loadSample();
   });
   for (const b of document.querySelectorAll("[data-run]")) b.addEventListener("click", () => press(b.dataset.run));
   refreshState();
   loadRuns();
   loadSample();
+  loadStats();
   setInterval(() => {
     if (!state.job && document.visibilityState === "visible") refreshState();
   }, 30000);

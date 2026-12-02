@@ -39,3 +39,16 @@ describe("Jobs", () => {
     expect(j.usedToday()).toEqual({ offset: 0, attack: 1 });
   });
 });
+
+describe("scheduled runs", () => {
+  it("ignore visitor limits but never run beside another job", () => {
+    const j = new Jobs({ perIpPerHour: 0, offsetPerDay: 0, attackPerDay: 0 }, () => Date.parse("2026-12-02T10:00:00Z"));
+    const a = j.startScheduled("offset");
+    expect(a?.scheduled).toBe(true);
+    expect(j.startScheduled("attack")).toBeNull();
+    expect(j.start("attack", "1.1.1.1")).toEqual({ reason: "busy", retryAfterSeconds: 30 });
+    j.finish(a!, {});
+    expect(j.startScheduled("attack")).not.toBeNull();
+    expect(j.usedToday()).toEqual({ offset: 0, attack: 0 });
+  });
+});
