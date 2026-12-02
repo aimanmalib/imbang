@@ -1,4 +1,4 @@
-# Imbang: KAD PROJEK (2 Dis 2026, sesi pembina Imbang) · release v1.1.0 (tag git = HEAD yang dihantar; CHANGELOG.md)
+# Imbang: KAD PROJEK (2 Dis 2026, sesi pembina Imbang) · release v1.2.0 (tag git = HEAD yang dihantar; CHANGELOG.md)
 
 Teks borang build.qorechain.io untuk penyelaras. Salin blok kod tepat seperti tertulis (Inggeris). Angka dari `pnpm verify`
 (52 of 52, 2 Dis 2026 17:25 UTC) dan `bash scripts/gate.sh` (Foundry 44, vitest 22, Playwright 20).

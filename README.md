@@ -6,7 +6,7 @@
 
 <p align="center"><b>An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.</b><br>
 <a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>▶︎ demo video, 98 s</b></a> · <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#running-by-itself">running by itself</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="docs/deck.pdf">slides (PDF)</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
-Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents. Release <a href="CHANGELOG.md">v1.1.0</a>.</p>
+Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents. Release <a href="CHANGELOG.md">v1.2.0</a>.</p>
 
 <p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (98 s, narrated, subtitles)</p>
 
