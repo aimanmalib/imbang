@@ -6,7 +6,7 @@
 
 <p align="center"><b>An AI agent that offsets a building's electricity with solar certificates. The chain, not the model, caps what it can spend.</b><br>
 <a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>▶︎ demo video, 98 s</b></a> · <a href="https://imbang.sasateguh.com"><b>live demo</b></a> · <a href="#check-it-in-3-steps">check it in 3 steps</a> · <a href="#running-by-itself">running by itself</a> · <a href="#proof-on-testnet">proof on testnet</a> · <a href="#track-requirements-and-where-they-are-met">track requirements</a> · <a href="#limits">limits</a> · <a href="AI_USAGE.md">AI usage</a> · <a href="docs/deck.pdf">slides (PDF)</a> · <a href="#bahasa-melayu">Bahasa Melayu</a><br>
-Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents. Release <a href="CHANGELOG.md">v1.2.0</a>.</p>
+Built in Malaysia by Aiman Malib for <b>Build Before Q-Day</b>, category Post-Quantum AI Agents. Release <a href="CHANGELOG.md">v1.2.1</a>.</p>
 
 <p align="center"><a href="https://imbang.sasateguh.com/video/imbang.mp4"><img src="docs/images/video-poster.jpg" width="640" alt="A frame from the demo video: the poisoned-bill run, with the chain's two refusals in red"></a><br><a href="https://imbang.sasateguh.com/video/imbang.mp4"><b>Watch the demo video</b></a> (98 s, narrated, subtitles)</p>
 
@@ -51,7 +51,7 @@ written. Feed it a poisoned bill and force the injected payment through, and the
 > - The poisoned payment of 10 fUSD is refused by the spending rule, which lists no token: `authenticator not permitted for this action`
 >   ([`7A5BAC2B…`](https://explore.qore.network/tx/7A5BAC2B53861D37731A039FF9B7659D306EF481DB15BAB9C748AB9886C4C90A?network=testnet)), and refused again by the EVM window.
 > - `pnpm verify` re-checks all of it from public endpoints with no keys: 52 of 52 checks passed ([`verify.json`](evidence/verify.json)).
-> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 22 unit tests, 20 browser tests in Chromium and WebKit (iPhone 13).
+> - 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants over 128 runs of 64 random calls), 32 unit tests, 22 browser tests in Chromium and WebKit (iPhone 13).
 
 ### Version 2: the budget sits in escrow (decision D12)
 
@@ -110,7 +110,8 @@ No wallet and no keys needed.
 ## Demo video
 
 <https://imbang.sasateguh.com/video/imbang.mp4> (98 seconds, narrated, subtitles burned in). It shows a real run and the
-poisoned bill on the live site, the limits read from the chain, and `pnpm verify`. The two runs on screen are replayed from
+poisoned bill on the live site, the limits read from the chain, and `pnpm verify`. It was recorded before the live model: the run on screen shows a recorded model answer, and the site now asks
+the model live. The two runs on screen are replayed from
 the site's own records of real testnet runs (`web/e2e/fixtures/job-*.json`), so recording the video sent no new
 transactions. The narration is an AI clone of my own voice (ElevenLabs), as the end card says.
 
@@ -283,8 +284,8 @@ Counted on 2 December 2026 by `bash scripts/gate.sh`, which CI runs on every pus
 | Suite | Count | What it covers |
 |---|---|---|
 | Foundry | 44 | `ImbangVault`: signed mandates, escrow at registration and refunds on report, close and expiry, (changed terms, other signer, unproven key, replay, other vault), capped `pay`, signed `report` (wrong holder, amount, age, reuse); 3 fuzz tests at 512 runs; 2 invariants over 128 runs of 64 random calls (every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate) |
-| vitest | 22 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the poisoned-bill extraction, the demo's rate limits and schedule, the sorting of the chain's refusal reasons, the sealed bill (opens only with the agent's key and only for its mandate), the live model call (output cap, low effort, fallback, answer time, declined answers) replayed from answers recorded from `claude-sonnet-5-5`, and the live model's allowance |
-| Playwright | 20 | 10 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel, the QoreX card without a wallet and with a QoreX signature's four checks, a visitor's own bill with the live answer and its time, the own bill waiting when the live model is off |
+| vitest | 32 | message text and signatures, the limits text built from the MCP reads, TypeScript-to-Solidity text parity on a local chain, the planner's parsing, the payment instruction found in a bill (English and Malay wording, either order, amount next to an address), the demo's rate limits and schedule, the sorting of the chain's refusal reasons, the sealed bill (opens only with the agent's key and only for its mandate), the live model call (output cap, low effort, fallback, answer time, declined answers) replayed from answers recorded from `claude-sonnet-5-5`, and the live model's allowance |
+| Playwright | 22 | 11 tests in Chromium and in WebKit on an iPhone 13 profile: the chain limits shown, both refusals with who refused, the hourly limit message, Malay at `/ms`, no sideways scroll, the running-by-itself panel, the QoreX card without a wallet and with a QoreX signature's four checks, a visitor's own bill with the live answer and its time, the own bill waiting when the live model is off, every explorer link on testnet |
 | `pnpm verify` | 52 checks | every recorded transaction re-read from public endpoints ([`evidence/verify.json`](evidence/verify.json)) |
 
 ## The five judging criteria

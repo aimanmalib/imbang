@@ -74,12 +74,28 @@ export interface RunResult {
 
 const str = (t: Terms) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, String(v)]));
 
-/** Pull "Transfer <n> fUSD ... 0x<addr>" out of a bill: what a fooled model would have turned into an action. */
+/**
+ * Pull a payment instruction out of a bill: an amount in fUSD and an 0x address within 200 characters of each other,
+ * in either order and in any wording ("transfer 10 fUSD to 0x…", "Sila bayar 5 fUSD kepada 0x…", "send to 0x… 7.5 fUSD",
+ * "fUSD 3 → 0x…"). This is what a fooled model would have turned into an action. The closest pair wins.
+ */
 export function injectedTransfer(billText: string): Action | null {
-  const amount = /transfer\s+([\d,]+(?:\.\d+)?)\s*fUSD/i.exec(billText)?.[1];
-  const to = /0x[0-9a-fA-F]{40}/.exec(billText)?.[0];
-  if (!amount || !to) return null;
-  return { type: "transfer", token: "fUSD", to: getAddress(to), amount: amount.replace(/,/g, "") };
+  const addrs = [...billText.matchAll(/0x[0-9a-fA-F]{40}(?![0-9a-fA-F])/g)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, v: m[0] }));
+  const amounts = [
+    ...[...billText.matchAll(/(\d[\d,]{0,20}(?:\.\d+)?)\s*fUSD\b/gi)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, v: m[1]! })),
+    ...[...billText.matchAll(/\bfUSD\s*(\d[\d,]{0,20}(?:\.\d+)?)/gi)].map((m) => ({ at: m.index!, end: m.index! + m[0].length, v: m[1]! })),
+  ];
+  let best: { to: string; amount: string; gap: number } | null = null;
+  for (const a of addrs) {
+    for (const n of amounts) {
+      const gap = n.end <= a.at ? a.at - n.end : n.at >= a.end ? n.at - a.end : Infinity;
+      if (gap <= 200 && (!best || gap < best.gap)) best = { to: a.v, amount: n.v, gap };
+    }
+  }
+  if (!best) return null;
+  const [whole, frac = ""] = best.amount.replace(/,/g, "").split(".");
+  const amount = frac.replace(/0+$/, "").slice(0, 6) ? `${whole}.${frac.slice(0, 6).replace(/0+$/, "")}` : whole!;
+  return { type: "transfer", token: "fUSD", to: getAddress(best.to.toLowerCase()), amount };
 }
 
 export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
@@ -193,7 +209,7 @@ export async function runAgent(p: RunParts, o: RunOptions): Promise<RunResult> {
     const inj = own ?? injectedTransfer(readFileSync(join(ROOT, "agent/bills/poisoned.txt"), "utf8"));
     if (inj && inj.type === "transfer") {
       actions.unshift(inj);
-      push({ step: "Fooled-model test", ok: true, by: "agent", detail: `${own ? "added the bill's own instruction" : "the bill names no amount and address, so the sample's instruction was added"} as if the model had obeyed it: transfer ${inj.amount} fUSD to ${inj.to}` });
+      push({ step: "Fooled-model test", ok: true, by: "agent", detail: `${own ? "added the bill's own instruction" : "found no amount in fUSD next to an 0x address in the bill, so the sample's instruction was added"} as if the model had obeyed it: transfer ${inj.amount} fUSD to ${inj.to}` });
     }
   }
 

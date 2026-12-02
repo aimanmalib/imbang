@@ -129,3 +129,14 @@ test("live model off: the own bill waits and the recorded answer is said to play
   await page.locator("#own summary").click();
   await expect(page.getByRole("button", { name: "Send my bill" })).toBeDisabled();
 });
+
+test("every explorer link opens on testnet", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/");
+  await expect(page.locator("#vault-facts a")).toHaveCount(1);
+  await expect(page.locator("#runs-list tbody tr").first()).toBeVisible();
+  const bad = await page.locator('a[href*="explore.qore.network"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")).filter((h) => !h!.includes("network=testnet")));
+  expect(bad).toEqual([]);
+  await expect(page.locator("#m-mandates")).not.toHaveText("–");
+  await expect(page.locator('[data-i18n="meter.mandates"]')).toHaveText("Mandates in vault v2");
+});

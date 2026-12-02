@@ -1,7 +1,7 @@
-# Imbang: KAD PROJEK (2 Dis 2026, sesi pembina Imbang) · release v1.2.0 (tag git = HEAD yang dihantar; CHANGELOG.md)
+# Imbang: KAD PROJEK (2 Dis 2026, sesi pembina Imbang) · release v1.2.1 (tag git = HEAD yang dihantar; CHANGELOG.md)
 
 Teks borang build.qorechain.io untuk penyelaras. Salin blok kod tepat seperti tertulis (Inggeris). Angka dari `pnpm verify`
-(52 of 52, 2 Dis 2026 17:25 UTC) dan `bash scripts/gate.sh` (Foundry 44, vitest 22, Playwright 20).
+(52 of 52, 2 Dis 2026 17:25 UTC) dan `bash scripts/gate.sh` (Foundry 44, vitest 32, Playwright 22).
 
 ## Medan
 
@@ -55,7 +55,7 @@ Live model: the poisoned bill and visitors' own bills go to claude-sonnet-5-5 th
 
 Autonomy: the server runs one offset and one poisoned bill every 3 hours until 16 December; /api/stats counts mandates, retirements, fUSD paid and the chain's refusals from the chain itself.
 
-Tests: 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants: every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate), 22 vitest tests including a byte-for-byte check of the TypeScript and Solidity mandate text on a local chain, 20 Playwright tests in Chromium and WebKit (iPhone 13). pnpm verify re-reads every recorded transaction from public endpoints. CI runs all of it.
+Tests: 44 Foundry tests (unit, fuzz at 512 runs, 2 invariants: every fUSD that left the manager is paid to the producer or held in escrow for an open mandate, never above the caps; nothing is paid under a closed mandate), 32 vitest tests including a byte-for-byte check of the TypeScript and Solidity mandate text on a local chain, 22 Playwright tests in Chromium and WebKit (iPhone 13). pnpm verify re-reads every recorded transaction from public endpoints. CI runs all of it.
 
 QoreX: the site's "Sign in QoreX" card asks window.qorex.native.signArbitrary to sign the mandate; the server checks it off chain, with pqcVerify over ImbangVault.mandateMessage, and with a read-only registerMandate call. Tested with the real QoreX 0.4.6 extension (evidence/qorex-real.json).
 

@@ -113,7 +113,7 @@ function renderState(s) {
     [tr("d.win.blocks"), w.remainingBlocks],
   ]);
   facts("#vault-facts", [
-    [tr("d.vault.addr"), el("a", { href: `https://explore.qore.network/address/${s.addresses.vault}`, target: "_blank", rel: "noopener", class: "tx" }, short(s.addresses.vault))],
+    [tr("d.vault.addr"), el("a", { href: `https://explore.qore.network/address/${s.addresses.vault}?network=testnet`, target: "_blank", rel: "noopener", class: "tx" }, short(s.addresses.vault))],
     [tr("d.vault.count"), String(s.vault.mandates)],
     [tr("d.vault.paid"), `${fusd(s.balances.producerFusd)} fUSD`],
     [tr("d.vault.escrow"), `${fusd(s.balances.vaultEscrow ?? "0")} fUSD`],

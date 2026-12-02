@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.1 (2 December 2026, after the final review)
+
+- A visitor's own bill: the instruction is found in any wording, English or Malay ("Sila bayar 5 fUSD kepada 0x…",
+  "send 7.5 fUSD to 0x…", address first), so the fooled-model test sends the visitor's own amount to the visitor's
+  own address, not the sample's.
+- The vault's explorer link opens on testnet; the meter says "Mandates in vault v2", the panel "Mandates signed
+  (vaults v1 and v2)".
+- Tests: 44 Foundry, 32 vitest, 22 Playwright; `pnpm verify` 52 of 52.
+
 ## 1.2.0 (2 December 2026, after a second independent review)
 
 - QoreSeal: the bill is sealed to the agent's ML-KEM-1024 key registered on chain (MsgRegisterKEMKey), bound to the
